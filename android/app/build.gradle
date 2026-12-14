@@ -1,0 +1,49 @@
+plugins {
+  id 'com.android.application'
+}
+
+def buildNo = (System.getenv('BUILD_NUMBER') ?: '1').toInteger()
+def ksFile = System.getenv('KEYSTORE_FILE')
+
+android {
+  namespace 'com.nelyousry.masareef'
+  compileSdk 34
+
+  defaultConfig {
+    applicationId 'com.nelyousry.masareef'
+    minSdk 23
+    targetSdk 34
+    versionCode buildNo
+    versionName '1.1.0'
+    resourceConfigurations += ['ar', 'en']
+  }
+
+  signingConfigs {
+    if (ksFile) {
+      release {
+        storeFile file(ksFile)
+        storePassword System.getenv('KEYSTORE_PASSWORD')
+        keyAlias System.getenv('KEY_ALIAS')
+        keyPassword System.getenv('KEY_PASSWORD')
+      }
+    }
+  }
+
+  buildTypes {
+    release {
+      minifyEnabled false
+      shrinkResources false
+      signingConfig ksFile ? signingConfigs.release : signingConfigs.debug
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+
+  lint {
+    abortOnError false
+    checkReleaseBuilds false
+  }
+}

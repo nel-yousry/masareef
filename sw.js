@@ -1,5 +1,5 @@
 /* مصاريفي — service worker: بيخلي التطبيق يفتح من غير نت */
-var CACHE = 'masareef-v1';
+var CACHE = 'masareef-v2';
 var SCOPE = self.registration.scope;
 var ASSETS = [
   './',
@@ -10,6 +10,7 @@ var ASSETS = [
   'js/store.js',
   'js/charts.js',
   'js/ui.js',
+  'js/sms.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

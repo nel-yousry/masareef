@@ -693,6 +693,9 @@
         item('repeat', 'المصاريف الثابتة', 'بتتسجل لوحدها كل شهر', function () { go('recurring'); }, String(s.recurring.filter(function (r) { return r.active; }).length)),
         item('target', 'أهداف التوفير', 'هدف وبتشوفه بيتحقق', function () { go('goals'); }, String(s.goals.length))
       ])),
+      h('div', { class: 'sec' }, h('div', { class: 'list' }, [
+        item('arrowIn', 'رسائل البنك', 'يسجّل المصاريف من رسايل البنك لوحده', function () { go('sms'); }, (window.SmsUI && window.SmsUI.available()) ? 'مفعّل' : 'الأندرويد')
+      ])),
       h('div', { class: 'sec' }, [
         secHead('المظهر'),
         h('div', { class: 'card pad' }, themeSeg)
@@ -899,6 +902,7 @@
       case 'wallets': node = screenWallets(); break;
       case 'recurring': node = screenRecurring(); break;
       case 'goals': node = screenGoals(); break;
+      case 'sms': node = window.SmsUI ? window.SmsUI.screen() : screenSettings(); break;
       default: node = screenHome();
     }
     app.appendChild(node);
@@ -922,16 +926,17 @@
     var mode = editing ? editing.type : (opts.type || 'expense');
     if (mode === 'unsave') mode = 'save';
 
-    var amt = editing ? String(editing.amount) : '';
+    var pf = opts.prefill || {};
+    var amt = editing ? String(editing.amount) : (pf.amount ? String(pf.amount) : '');
     var s0 = S.get();
-    var catId = editing ? (editing.catId || '') : (s0.settings.lastCat || '');
+    var catId = editing ? (editing.catId || '') : (pf.catId || s0.settings.lastCat || '');
     var walletId = editing ? (editing.walletId || '') : (s0.settings.lastWallet || '');
     var wl = S.wallets();
     if (!walletId && wl.length) walletId = wl[0].id;
     var toWalletId = editing ? (editing.toWalletId || '') : ((wl[1] || wl[0] || {}).id || '');
     var goalId = editing ? (editing.goalId || '') : ((S.get().goals[0] || {}).id || '');
-    var note = editing ? (editing.note || '') : '';
-    var date = editing ? editing.date : S.todayStr();
+    var note = editing ? (editing.note || '') : (pf.note || '');
+    var date = editing ? editing.date : (pf.date || S.todayStr());
     var detailsOpen = !!(editing && (editing.note || editing.date !== S.todayStr()));
 
     var amtEl = null, okBtn = null, chipNodes = {}, walletNodes = {}, goalNodes = {};
@@ -978,7 +983,8 @@
         S.updateTx(editing.id, payload);
         toast('اتعدلت ✓');
       } else {
-        S.addTx(payload);
+        var made = S.addTx(payload);
+        if (opts.onSaved) { try { opts.onSaved(made); } catch (e) {} }
         toast(mode === 'income' ? 'اتسجل الدخل ✓' : (mode === 'transfer' ? 'اتحول ✓' : 'اتسجل ✓'));
       }
       api.close();
@@ -1661,6 +1667,12 @@
   function exportData() {
     try {
       var text = S.exportJson();
+      if (window.MasareefSms && window.MasareefSms.saveBackup) {
+        var name = 'masareef-' + S.todayStr() + '.json';
+        var msg = window.MasareefSms.saveBackup(text, name);
+        toast(msg || 'النسخة اتحفظت');
+        return;
+      }
       var blob = new Blob([text], { type: 'application/json' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
@@ -1848,6 +1860,12 @@
       if (mq.addEventListener) mq.addEventListener('change', onChange);
     }
   }
+
+  window.UIKit = {
+    h: h, icon: icon, money: money, fmt: fmt, show: show, toast: toast,
+    openSheet: openSheet, confirmSheet: confirmSheet, go: go, render: render,
+    topbar: topbar, secHead: secHead, entrySheet: entrySheet
+  };
 
   boot();
 })();
