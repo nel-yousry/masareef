@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; connect-src 'none'; worker-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>مصاريفي — فلوسك على تليفونك</title>
+<meta name="description" content="تطبيق مصاريف شخصي: مظاريف شهرية، تسجيل سريع للمصروف، تقارير، وأهداف توفير. كل البيانات على تليفونك بس، مفيش حساب ومفيش سيرفر.">
+<meta name="theme-color" content="#0a0f16">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مصاريفي">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<noscript>
+  <div class="empty">
+    <span class="em-ic">⚙️</span>
+    <b>لازم تشغّل الجافاسكريبت</b>
+    <p>التطبيق شغال على تليفونك من غير نت، بس محتاج المتصفح يشغّل الجافاسكريبت عشان يفتح.</p>
+  </div>
+</noscript>
+<div id="app" class="app"></div>
+<div id="nav-root"></div>
+<div id="sheet-root"></div>
+<div id="toast-root" class="toast hidden"><span></span></div>
+<script src="js/store.js" defer></script>
+<script src="js/charts.js" defer></script>
+<script src="js/ui.js" defer></script>
+</body>
+</html>
