@@ -1787,11 +1787,15 @@
 
   function installSheet() {
     if (deferredPrompt) {
-      deferredPrompt.prompt();
       var pr = deferredPrompt;
       deferredPrompt = null;
-      pr.userChoice.then(function () { render(); }, function () { render(); });
-      return;
+      try {
+        pr.prompt();
+        pr.userChoice.then(function () { render(); }, function () { render(); });
+        return;
+      } catch (e) {
+        // المتصفح مش سامح بالطلب المباشر — نكمّل بتعليمات الإضافة
+      }
     }
     openSheet(function (api) {
       return {
