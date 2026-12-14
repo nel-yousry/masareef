@@ -1786,17 +1786,7 @@
   };
 
   function installSheet() {
-    if (deferredPrompt) {
-      var pr = deferredPrompt;
-      deferredPrompt = null;
-      try {
-        pr.prompt();
-        pr.userChoice.then(function () { render(); }, function () { render(); });
-        return;
-      } catch (e) {
-        // المتصفح مش سامح بالطلب المباشر — نكمّل بتعليمات الإضافة
-      }
-    }
+    var canPrompt = !!deferredPrompt;
     openSheet(function (api) {
       return {
         title: 'ثبّت التطبيق على الشاشة',
@@ -1807,8 +1797,23 @@
             rowLine('2', 'دوس على النقط التلاتة (⋮) فوق'),
             rowLine('3', 'اختار «إضافة إلى الشاشة الرئيسية»'),
             rowLine('4', 'دوس «إضافة»')
-          ])
-        ]
+          ]),
+          !canPrompt ? h('p', { class: 'li-sub', style: { marginTop: '12px' }, text: 'لو مش لاقي «إضافة إلى الشاشة الرئيسية»، دوّر على «تثبيت التطبيق» في نفس القائمة.' }) : null
+        ],
+        foot: canPrompt ? h('button', {
+          class: 'btn primary block',
+          onclick: function () {
+            var pr = deferredPrompt;
+            deferredPrompt = null;
+            api.close();
+            try {
+              pr.prompt();
+              pr.userChoice.then(function () { render(); }, function () { render(); });
+            } catch (e) {
+              render();
+            }
+          }
+        }, 'ثبّت التطبيق دلوقتي') : null
       };
     });
   }
