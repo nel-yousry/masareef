@@ -1,5 +1,5 @@
 /* مصاريفي — service worker: بيخلي التطبيق يفتح من غير نت */
-var CACHE = 'masareef-v2';
+var CACHE = 'masareef-v3';
 var SCOPE = self.registration.scope;
 var ASSETS = [
   './',

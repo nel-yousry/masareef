@@ -42,17 +42,21 @@
     return out;
   }
 
+  function cleanName(s) {
+    return String(s).replace(/[\s\.،,;:\-]+$/, '').trim();
+  }
+
   function merchantOf(body) {
     var b = String(body);
     var m;
     m = b.match(/["«]([^"»]{3,40})["»]/);
-    if (m) return m[1].trim();
+    if (m) return cleanName(m[1]);
     m = b.match(/(?:لدى|عند|من متجر|في متجر|اسم التاجر|التاجر)\s*:?\s*([^\n,،\.\d]{3,40})/);
     if (m) return m[1].trim();
     m = b.match(/(?:merchant|at|to)\s*:?\s*([A-Za-z][A-Za-z0-9 &'\-\.]{2,40})/i);
-    if (m) return m[1].trim();
+    if (m) return cleanName(m[1]);
     m = b.match(/(?:في|من|لدى|عند)\s+([A-Za-z][A-Za-z0-9 &'\-\.]{2,40})/);
-    if (m) return m[1].trim();
+    if (m) return cleanName(m[1]);
     return '';
   }
 
@@ -77,6 +81,44 @@
     return 0;
   }
 
+  var BALANCE_WORDS = ['رصيد', 'المتاح', 'balance', 'الرصيد'];
+  var NUMRE = '([0-9][0-9,]*(?:\\.[0-9]{1,2})?)';
+  var CURRE = '(?:EGP|L\\.?E|ج\\.?م|جنيه|جنية|ج\\.)';
+
+  /* كل المبالغ المرشّحة في الرسالة، مع وزن لكل شكل */
+  function amountCandidates(body) {
+    var out = [], m;
+    function scan(re, weight, kind) {
+      re.lastIndex = 0;
+      while ((m = re.exec(body)) !== null) {
+        var v = toNum(m[1]);
+        if (v > 0) out.push({ value: v, at: m.index, weight: weight, kind: kind });
+      }
+    }
+    scan(new RegExp(CURRE + '\\s*' + NUMRE, 'gi'), 3, 'cur-before');
+    scan(new RegExp(NUMRE + '\\s*' + CURRE, 'gi'), 2, 'cur-after');
+    scan(new RegExp('(?:مبلغ|بمبلغ|قيمة|amount|amt)\\s*:?\\s*' + NUMRE, 'gi'), 4, 'label');
+
+    out.forEach(function (c) {
+      var ctx = body.slice(Math.max(0, c.at - 26), c.at).toLowerCase();
+      for (var i = 0; i < BALANCE_WORDS.length; i++) {
+        if (ctx.indexOf(BALANCE_WORDS[i].toLowerCase()) >= 0) { c.weight -= 6; c.balance = true; break; }
+      }
+    });
+    return out;
+  }
+
+  function bestAmount(body) {
+    var list = amountCandidates(body);
+    if (!list.length) return null;
+    var best = list[0];
+    for (var i = 1; i < list.length; i++) {
+      if (list[i].weight > best.weight) best = list[i];
+      else if (list[i].weight === best.weight && list[i].at < best.at) best = list[i];
+    }
+    return best;
+  }
+
   /* المحلّل: قاعدة عامة لكل رسالة بنك، وبتتقدر تتظبط لكل مرسل */
   function parse(body, sender, rules) {
     body = String(body || '');
@@ -84,16 +126,8 @@
     var rule = (rules || {})[normalize(sender)] || null;
     var amount = 0, how = '';
 
-    var m = body.match(new RegExp(NUM + '\\s*' + CUR, 'i'));
-    if (m) { amount = toNum(m[1]); how = 'currency'; }
-    if (!amount) {
-      m = body.match(new RegExp(CUR + '\\s*' + NUM, 'i'));
-      if (m) { amount = toNum(m[1]); how = 'currency'; }
-    }
-    if (!amount) {
-      m = body.match(new RegExp('(?:مبلغ|بمبلغ|قيمة|amount|amt)\\s*:?\\s*' + NUM, 'i'));
-      if (m) { amount = toNum(m[1]); how = 'labeled'; }
-    }
+    var best = bestAmount(body);
+    if (best) { amount = best.value; how = best.kind; }
     if (!amount) { amount = amountByRule(body, rule); if (amount) how = 'rule'; }
 
     var type = directionOf(body);
