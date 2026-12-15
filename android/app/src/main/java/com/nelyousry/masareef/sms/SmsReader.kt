@@ -30,6 +30,23 @@ object SmsReader {
             .apply()
     }
 
+    private const val RULES = "rules"
+
+    /** قاعدة متعلَّمة لكل مرسل: نوع الحركة + رقم المبلغ اللي المستخدم اختاره. */
+    fun ruleFor(ctx: Context, sender: String): SmsParser.Rule? {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(RULES, null) ?: return null
+        val all = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val o = all.optJSONObject(sender.uppercase()) ?: return null
+        return SmsParser.Rule(type = o.optString("type", ""), index = o.optInt("index", -1))
+    }
+
+    fun saveRule(ctx: Context, sender: String, type: String, index: Int) {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val all = runCatching { JSONObject(prefs.getString(RULES, "{}") ?: "{}") }.getOrNull() ?: JSONObject()
+        all.put(sender.uppercase(), JSONObject().put("type", type).put("index", index))
+        prefs.edit().putString(RULES, all.toString()).apply()
+    }
+
     data class Msg(val id: String, val address: String, val body: String, val date: Long)
 
     fun fetch(ctx: Context, senders: List<String> = savedSenders(ctx), since: Long = 0): List<Msg> {

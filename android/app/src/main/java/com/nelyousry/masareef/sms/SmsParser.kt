@@ -79,6 +79,11 @@ object SmsParser {
             else -> ""
         }
 
+    /** الأرقام اللي في الرسالة — عشان المستخدم يدوس على المبلغ. */
+    fun numbers(body: String): List<Double> =
+        Regex("([0-9][0-9,]*(?:\\.[0-9]{1,2})?)").findAll(body)
+            .map { toNum(it.groupValues[1]) }.filter { it > 0.0 }.toList()
+
     fun parse(body: String, rule: Rule? = null): Parsed {
         val list = candidates(body)
         val best = list.maxWithOrNull(compareBy({ it.weight }, { -it.at }))
