@@ -31,6 +31,7 @@ object SmsReader {
     }
 
     private const val RULES = "rules"
+    private const val IGNORED = "ignored"
 
     /** قاعدة متعلَّمة لكل مرسل: نوع الحركة + رقم المبلغ اللي المستخدم اختاره. */
     fun ruleFor(ctx: Context, sender: String): SmsParser.Rule? {
@@ -45,6 +46,21 @@ object SmsReader {
         val all = runCatching { JSONObject(prefs.getString(RULES, "{}") ?: "{}") }.getOrNull() ?: JSONObject()
         all.put(sender.uppercase(), JSONObject().put("type", type).put("index", index))
         prefs.edit().putString(RULES, all.toString()).apply()
+    }
+
+    fun ignored(ctx: Context): Set<String> {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(IGNORED, null) ?: return emptySet()
+        return runCatching {
+            val a = JSONArray(raw)
+            (0 until a.length()).map { a.optString(it, "") }.toSet()
+        }.getOrDefault(emptySet())
+    }
+
+    fun ignore(ctx: Context, id: String) {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val set = ignored(ctx).toMutableSet()
+        set.add(id)
+        prefs.edit().putString(IGNORED, JSONArray(set.toList()).toString()).apply()
     }
 
     data class Msg(val id: String, val address: String, val body: String, val date: Long)

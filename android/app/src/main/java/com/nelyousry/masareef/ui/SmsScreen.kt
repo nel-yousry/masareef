@@ -54,7 +54,7 @@ fun SmsScreen(
         )
     }
     var messages by remember { mutableStateOf(if (granted) SmsReader.fetch(ctx) else emptyList()) }
-    var ignored by remember { mutableStateOf(setOf<String>()) }
+    var ignored by remember { mutableStateOf(SmsReader.ignored(ctx)) }
     var teaching by remember { mutableStateOf<SmsReader.Msg?>(null) }
 
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -139,7 +139,10 @@ fun SmsScreen(
                             } else {
                                 Button(onClick = { teaching = m }) { Text("علّمني") }
                             }
-                            TextButton(onClick = { ignored = ignored + m.id }) { Text("تجاهل") }
+                            TextButton(onClick = {
+                                SmsReader.ignore(ctx, m.id)
+                                ignored = ignored + m.id
+                            }) { Text("تجاهل") }
                         }
                     }
                 }
