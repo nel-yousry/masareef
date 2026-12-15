@@ -4,7 +4,14 @@
   'use strict';
 
   var KEY = 'masareef.v1';
-  var SCHEMA = 1;
+  var SCHEMA = 2;
+
+  /* ميزانيات كانت بتتحط تلقائي في أول نسخة. بنشيلها مرة واحدة بس من أي تصنيف
+     ما زال على نفس الرقم الافتراضي، ونسيب أي رقم المستخدم غيّره بنفسه. */
+  var SEED_BUDGETS = {
+    'أكل وشرب': 2500, 'مواصلات': 800, 'شغل': 600, 'بيت وفواتير': 1500,
+    'صحة': 500, 'تليفون ونت': 400, 'هدوم': 500, 'توفير': 1000, 'تاني': 500
+  };
 
   function uid(p) {
     return (p || 'id') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -47,15 +54,15 @@
         { id: uid('w'), name: 'محفظة إلكترونية', icon: '📲', color: '#38bdf8', opening: 0, archived: false }
       ],
       cats: [
-        { id: uid('c'), name: 'أكل وشرب', icon: '🍔', color: '#f97316', budget: 2500, archived: false },
-        { id: uid('c'), name: 'مواصلات', icon: '🚌', color: '#38bdf8', budget: 800, archived: false },
-        { id: uid('c'), name: 'شغل', icon: '💼', color: '#a78bfa', budget: 600, archived: false },
-        { id: uid('c'), name: 'بيت وفواتير', icon: '🏠', color: '#f43f5e', budget: 1500, archived: false },
-        { id: uid('c'), name: 'صحة', icon: '💊', color: '#22d3ee', budget: 500, archived: false },
-        { id: uid('c'), name: 'تليفون ونت', icon: '📱', color: '#facc15', budget: 400, archived: false },
-        { id: uid('c'), name: 'هدوم', icon: '👕', color: '#fb7185', budget: 500, archived: false },
-        { id: uid('c'), name: 'توفير', icon: '🐖', color: '#34d399', budget: 1000, archived: false },
-        { id: uid('c'), name: 'تاني', icon: '✨', color: '#94a3b8', budget: 500, archived: false }
+        { id: uid('c'), name: 'أكل وشرب', icon: '🍔', color: '#f97316', budget: 0, archived: false },
+        { id: uid('c'), name: 'مواصلات', icon: '🚌', color: '#38bdf8', budget: 0, archived: false },
+        { id: uid('c'), name: 'شغل', icon: '💼', color: '#a78bfa', budget: 0, archived: false },
+        { id: uid('c'), name: 'بيت وفواتير', icon: '🏠', color: '#f43f5e', budget: 0, archived: false },
+        { id: uid('c'), name: 'صحة', icon: '💊', color: '#22d3ee', budget: 0, archived: false },
+        { id: uid('c'), name: 'تليفون ونت', icon: '📱', color: '#facc15', budget: 0, archived: false },
+        { id: uid('c'), name: 'هدوم', icon: '👕', color: '#fb7185', budget: 0, archived: false },
+        { id: uid('c'), name: 'توفير', icon: '🐖', color: '#34d399', budget: 0, archived: false },
+        { id: uid('c'), name: 'تاني', icon: '✨', color: '#94a3b8', budget: 0, archived: false }
       ],
       txs: [],
       recurring: [],
@@ -69,12 +76,19 @@
 
   function sanitize(s) {
     if (!s || typeof s !== 'object') return null;
+    var wasVersion = Number(s.v) || 1;
     if (!Array.isArray(s.wallets) || !Array.isArray(s.cats) || !Array.isArray(s.txs)) return null;
     s.settings = s.settings || {};
     s.recurring = Array.isArray(s.recurring) ? s.recurring : [];
     s.goals = Array.isArray(s.goals) ? s.goals : [];
     s.meta = s.meta || {};
     s.v = SCHEMA;
+    if (wasVersion < 2) {
+      s.cats.forEach(function (c) {
+        var seed = SEED_BUDGETS[c.name];
+        if (seed !== undefined && Number(c.budget) === seed) c.budget = 0;
+      });
+    }
     s.wallets.forEach(function (w) { w.opening = Number(w.opening) || 0; w.archived = !!w.archived; });
     s.cats.forEach(function (c) { c.budget = Number(c.budget) || 0; c.archived = !!c.archived; });
     s.txs = s.txs.filter(function (t) { return t && t.id && typeof t.date === 'string'; }).map(function (t) {

@@ -246,7 +246,7 @@
         u.h('span', { text: '🏦', style: { fontSize: '22px' } }),
         u.h('b', { text: 'تسجيل المصاريف من رسايل البنك' })
       ]),
-      u.h('p', { class: 'li-sub', style: { lineHeight: '1.75' }, text: 'التطبيق بيقرا الرسائل اللي جاية من البنوك والمحافظ بس، وبيحوّلها لمصروف جاهز تراجعه قبل ما يتسجل. مفيش رسالة بتطلع من تليفونك.' })
+      u.h('p', { class: 'li-sub', style: { lineHeight: '1.75' }, text: 'بيقرا رسايل البنوك بس، ويسجّلها بعد مراجعتك.' })
     ]);
   }
 
@@ -254,7 +254,7 @@
     var u = U();
     return card([
       u.h('b', { text: 'القراءة دي في تطبيق الأندرويد' }),
-      u.h('p', { class: 'li-sub', style: { lineHeight: '1.75', marginTop: '6px' }, text: 'المتصفح مش بيقدر يقرا الرسائل. نزّل تطبيق مصاريفي للأندرويد من نفس حساب جيت هب، وسجّل دخول بنفس النسخة الاحتياطية، وهتلاقي الشاشة دي شغالة جواه.' }),
+      u.h('p', { class: 'li-sub', style: { lineHeight: '1.75', marginTop: '6px' }, text: 'المتصفح مش بيقرا رسايل. القراءة دي في تطبيق الأندرويد.' }),
       u.h('a', {
         class: 'btn block', href: 'https://github.com/nel-yousry/masareef/releases/latest', target: '_blank', rel: 'noreferrer',
         style: { marginTop: '12px', textDecoration: 'none', textAlign: 'center' }, text: 'افتح صفحة التنزيل'
@@ -266,12 +266,12 @@
     var u = U();
     return card([
       u.h('b', { text: 'محتاج إذنك قبل ما يقرا أي رسالة' }),
-      u.h('p', { class: 'li-sub', style: { lineHeight: '1.8', marginTop: '8px' }, text: 'لما تدوس «اسمح»، أندرويد هيسألك على قراءة الرسائل. اللي بيحصل بعد كده بالظبط:' }),
+      u.h('p', { class: 'li-sub', style: { lineHeight: '1.8', marginTop: '8px' }, text: 'أندرويد هيسألك على الإذن. اللي بيحصل بعد كده:' }),
       u.h('ul', { class: 'li-sub', style: { lineHeight: '1.9', margin: '8px 0 0', paddingInlineStart: '18px' } }, [
-        u.h('li', { text: 'بيقرا الرسائل اللي جاية من مرسلين البنوك والمحافظ بس — قائمة المرسلين تحت، وتقدر تعدّلها.' }),
-        u.h('li', { text: 'مش بيقرا رسايل أي حد تاني، ولا بيدور في الرسائل القديمة كلها.' }),
-        u.h('li', { text: 'الرسالة بتفضل على تليفونك. مفيش أي حاجة بتتبعت لأي سيرفر.' }),
-        u.h('li', { text: 'تقدر تسحب الإذن في أي وقت من إعدادات الأندرويد.' })
+        u.h('li', { text: 'رسايل مرسلين البنوك بس — القائمة تحت.' }),
+        u.h('li', { text: 'مش بيقرا رسايل أي حد تاني.' }),
+        u.h('li', { text: 'الرسالة بتفضل على تليفونك.' }),
+        u.h('li', { text: 'تقدر تسحب الإذن من إعدادات أندرويد.' })
       ]),
       u.h('button', {
         class: 'btn block primary', style: { marginTop: '14px' },
@@ -312,7 +312,7 @@
       u.secHead('المرسلين اللي بيتقرا منهم', 'زوّد', function () { addSenderSheet(); }),
       u.h('div', { class: 'card pad' }, [
         u.h('div', { style: { display: 'flex', flexWrap: 'wrap' } }, chips.length ? chips : u.h('p', { class: 'li-sub', text: 'مفيش مرسلين' })),
-        u.h('p', { class: 'li-sub', style: { marginTop: '8px', lineHeight: '1.7' }, text: 'لما تعرف اسم البنك بتاعك، زوّده هنا (مثلاً CIB أو BANQUE MISR).' })
+        u.h('p', { class: 'li-sub', style: { marginTop: '8px', lineHeight: '1.7' }, text: 'زوّد اسم بنكك هنا.' })
       ])
     ]);
   }
@@ -324,7 +324,7 @@
       return {
         title: 'زوّد مرسل',
         body: [
-          u.h('p', { class: 'li-sub', text: 'اكتب اسم المرسل زي ما بيظهر في الرسالة بالظبط (حروف إنجليزي أو عربي).' }),
+          u.h('p', { class: 'li-sub', text: 'اكتب اسم المرسل زي ما بيظهر في الرسالة.' }),
           u.h('input', {
             class: 'input', type: 'text', placeholder: 'مثلاً CIB',
             oninput: function (e) { val = e.target.value; }
@@ -442,7 +442,7 @@
       return {
         title: 'علّمني أقرا الرسالة دي',
         body: [
-          u.h('p', { class: 'li-sub', style: { lineHeight: '1.7' }, text: 'دوس على الرقم اللي هو المبلغ، واختار نوعه. هحفظ القاعدة للمرسل ده، وبعدها بيقرا رسايله لوحده.' }),
+          u.h('p', { class: 'li-sub', style: { lineHeight: '1.7' }, text: 'اختار المبلغ والنوع، وهحفظ القاعدة للمرسل ده.' }),
           u.h('div', { class: 'card pad', style: { margin: '10px 0' } }, u.h('p', { class: 'li-sub', style: { fontSize: '12.5px', whiteSpace: 'pre-wrap' }, text: msg.body })),
           u.h('b', { style: { fontSize: '13px' }, text: 'المبلغ' }),
           u.h('div', { style: { display: 'flex', flexWrap: 'wrap', marginTop: '8px' } }, numChips.length ? numChips : u.h('p', { class: 'li-sub', text: 'مفيش أرقام في الرسالة' })),
@@ -521,20 +521,20 @@
           onclick: function () { fetchNow(); u.go('sms'); }
         })
       ]),
-      u.h('p', { class: 'li-sub', style: { marginTop: '8px' }, text: 'اتسجل منها قبل كده ' + addedCount + ' رسالة.' }),
+      u.h('p', { class: 'li-sub', style: { marginTop: '8px' }, text: 'اتسجل قبل كده ' + addedCount + '.' }),
       cache.err ? u.h('p', { class: 'li-sub', style: { color: 'var(--danger, #f43f5e)' }, text: cache.err }) : null
     ])));
 
     parts.push(u.h('div', { class: 'sec' }, list.length
       ? list.map(msgCard)
-      : u.h('div', { class: 'empty' }, [u.h('b', { text: 'مفيش رسائل جديدة' }), u.h('p', { text: 'أي رسالة جديدة من البنك هتظهر هنا لوحدها.' })])));
+      : u.h('div', { class: 'empty' }, [u.h('b', { text: 'مفيش رسائل جديدة' }), u.h('p', { text: 'الرسائل الجديدة هتظهر هنا.' })])));
 
     parts.push(sendersCard());
 
     parts.push(u.h('p', {
       class: 'li-sub',
       style: { textAlign: 'center', margin: '16px 0 8px', fontSize: '12px' },
-      text: 'القراءة والتحليل بيحصلوا على تليفونك بس.'
+      text: 'كله على تليفونك.'
     }));
 
     return u.h('div', null, parts);

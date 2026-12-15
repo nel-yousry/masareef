@@ -439,7 +439,7 @@
 
     var list = cats.length
       ? h('div', { class: 'env-list', style: { marginTop: '10px' } }, cats.map(function (c) { return envRow(c, spent[c.id] || 0); }))
-      : emptyBox('🏷️', 'مفيش تصنيفات', 'ضيف أول تصنيف وتحته ميزانيته.');
+      : emptyBox('🏷️', 'مفيش تصنيفات', 'ضيف أول تصنيف.');
 
     var noBudget = cats.filter(function (c) { return !(Number(c.budget) > 0); }).length;
 
@@ -451,7 +451,7 @@
         secHead('تصنيفات الشهر', 'تصنيف جديد', function () { catSheet(null); }),
         list,
         noBudget > 0
-          ? h('p', { class: 'li-sub', style: { marginTop: '10px', textAlign: 'center' }, text: noBudget + ' تصنيف من غير ميزانية — دوس عليه وحدد مبلغ.' })
+          ? h('p', { class: 'li-sub', style: { marginTop: '10px', textAlign: 'center' }, text: noBudget + 'من غير ميزانية' })
           : null
       ]),
       h('div', { class: 'sec' }, h('button', { class: 'btn block ghost', onclick: function () { catSheet(null); } }, [
@@ -505,7 +505,7 @@
       }
       txs.sort(byDateDesc);
       if (!txs.length) {
-        listBox.appendChild(emptyBox('🔍', 'مفيش نتايج', 'جرّب شهر تاني أو غيّر الفلتر.'));
+        listBox.appendChild(emptyBox('🔍', 'مفيش نتايج', 'جرّب شهر تاني.'));
         return;
       }
       var groups = [];
@@ -632,7 +632,7 @@
 
     var barsCard = h('div', { class: 'card report-card' }, [
       h('div', { class: 'sec-head', style: { marginBottom: '4px' } }, h('h2', { text: 'آخر 6 شهور' })),
-      h('div', { class: 'bars-box' }, h('canvas', { id: 'bars', 'aria-label': 'مقارنة المصروف والدخل آخر 6 شهور' })),
+      h('div', { class: 'bars-box' }, h('canvas', { id: 'bars', 'aria-label': 'آخر 6 شهور' })),
       h('div', { class: 'bars-legend' }, [
         h('span', null, [h('i', { style: { background: 'var(--accent)' } }), 'مصروف']),
         h('span', null, [h('i', { style: { background: 'var(--accent-2)' } }), 'دخل'])
@@ -642,7 +642,7 @@
     var node = h('div', null, [
       topbar({}),
       monthNav(),
-      items.length ? donutCard : h('div', { class: 'card' }, emptyBox('📊', 'مفيش بيانات الشهر ده', 'سجّل مصاريف الأول وبعدين شوف التقرير.')),
+      items.length ? donutCard : h('div', { class: 'card' }, emptyBox('📊', 'مفيش بيانات الشهر ده', 'سجّل مصاريف الأول.')),
       h('div', { class: 'sec' }, kpis),
       h('div', { class: 'sec' }, barsCard)
     ]);
@@ -694,7 +694,7 @@
         item('target', 'أهداف التوفير', 'هدف وبتشوفه بيتحقق', function () { go('goals'); }, String(s.goals.length))
       ])),
       h('div', { class: 'sec' }, h('div', { class: 'list' }, [
-        item('arrowIn', 'رسائل البنك', 'يسجّل المصاريف من رسايل البنك لوحده', function () { go('sms'); }, (window.SmsUI && window.SmsUI.available()) ? 'مفعّل' : 'الأندرويد')
+        item('arrowIn', 'رسائل البنك', 'من رسايل البنك', function () { go('sms'); }, (window.SmsUI && window.SmsUI.available()) ? 'مفعّل' : 'الأندرويد')
       ])),
       h('div', { class: 'sec' }, [
         secHead('المظهر'),
@@ -708,7 +708,7 @@
         ])
       ]),
       (!isStandalone() && !window.MasareefSms) ? h('div', { class: 'sec' }, h('div', { class: 'list' }, [
-        item('phone', 'ثبّت التطبيق على الشاشة', 'أيقونة زي أي تطبيق، ويفتح من غير نت', installSheet)
+        item('phone', 'ثبّت التطبيق على الشاشة', 'تفتح من غير نت', installSheet)
       ])) : null,
       h('div', { class: 'sec' }, h('div', { class: 'list' }, [
         item('shield', 'الأمان والخصوصية', 'كل حاجة على تليفونك بس', aboutSheet),
@@ -719,14 +719,14 @@
         onclick: function () {
           confirmSheet({
             title: 'مسح كل البيانات؟',
-            body: 'هيتمسح كل حاجة: الحركات والمظاريف والمحافظ والأهداف. الخطوة دي مش بترجع. الأحسن تصدّر نسخة الأول.',
+            body: 'هيتمسح كل حاجة، ومش بترجع.',
             ok: 'امسح',
             danger: true,
             onOk: function () { S.wipe(); state.month = S.currentMonth(); render(); toast('اتمسحت كل البيانات'); }
           });
         }
       }, 'مسح كل البيانات')),
-      h('p', { class: 'li-sub', style: { textAlign: 'center', marginTop: '18px' }, text: 'مصاريفي · بياناتك على تليفونك بس، مفيش سيرفر ومفيش حساب.' })
+      h('p', { class: 'li-sub', style: { textAlign: 'center', marginTop: '18px' }, text: 'بياناتك على تليفونك بس.' })
     ]);
   }
 
@@ -754,13 +754,13 @@
           h('span', { class: 'num', text: fmt(S.totalBalance()) }),
           h('span', { class: 'cur', text: 'ج.م' })
         ]),
-        h('p', { class: 'li-sub', style: { marginTop: '6px' }, text: 'الرصيد بيتحسب من الحركات: دخل ناقص مصروف.' })
+        h('p', { class: 'li-sub', style: { marginTop: '6px' }, text: 'دخل ناقص مصروف.' })
       ]),
       h('div', { class: 'list' }, rows.length ? rows : h('div', { class: 'empty' }, h('b', { text: 'مفيش محافظ' }))),
       h('div', { class: 'sec' }, h('button', { class: 'btn block ghost', onclick: function () { walletSheet(null); } }, [
         icon('plus'), h('span', { text: 'محفظة جديدة' })
       ])),
-      active.length ? null : h('p', { class: 'li-sub', style: { textAlign: 'center', marginTop: '12px' }, text: 'لازم يكون عندك محفظة واحدة على الأقل.' })
+      active.length ? null : h('p', { class: 'li-sub', style: { textAlign: 'center', marginTop: '12px' }, text: 'لازم محفظة واحدة على الأقل.' })
     ]);
   }
 
@@ -794,11 +794,11 @@
 
     return h('div', null, [
       topbar({ back: function () { go('settings'); }, title: 'المصاريف الثابتة' }),
-      h('p', { class: 'li-sub', style: { margin: '0 2px 12px', lineHeight: '1.7' }, text: 'أي حاجة هنا بتتسجل لوحدها مرة واحدة كل شهر في اليوم اللي تحدده، وتدخل في حساب المظاريف والمحافظ عادي.' }),
+      h('p', { class: 'li-sub', style: { margin: '0 2px 12px', lineHeight: '1.7' }, text: 'بتتسجل لوحدها كل شهر.' }),
       h('div', { class: 'list' }, rows.length ? rows : h('div', { class: 'empty' }, [
         h('span', { class: 'em-ic', text: '🔁' }),
         h('b', { text: 'مفيش مصاريف ثابتة' }),
-        h('p', { text: 'زي الإيجار أو الاشتراك الشهري — ضيفه هنا وانساه.' })
+        h('p', { text: 'زي الإيجار أو الاشتراك.' })
       ])),
       h('div', { class: 'sec' }, h('button', { class: 'btn block ghost', onclick: function () { recurringSheet(null); } }, [
         icon('plus'), h('span', { text: 'مصروف ثابت جديد' })
@@ -832,7 +832,7 @@
 
     return h('div', null, [
       topbar({ back: function () { go('settings'); }, title: 'أهداف التوفير' }),
-      cards.length ? h('div', null, cards) : h('div', { class: 'card' }, emptyBox('🎯', 'مفيش أهداف', 'حدد هدف — تليفون، سفر، أي حاجة — وشوفه بيتحقق.')),
+      cards.length ? h('div', null, cards) : h('div', { class: 'card' }, emptyBox('🎯', 'مفيش أهداف', 'تليفون، سفر، أي حاجة.')),
       h('div', { class: 'sec' }, h('button', { class: 'btn block ghost', onclick: function () { goalSheet(null); } }, [
         icon('plus'), h('span', { text: 'هدف جديد' })
       ]))
@@ -844,17 +844,7 @@
     return h('div', { class: 'welcome' }, [
       h('div', { class: 'w-mark', text: 'م' }),
       h('h1', { text: 'مصاريفي' }),
-      h('p', { text: 'برنامجك الخاص لمتابعة فلوسك. كل حاجة على تليفونك، مفيش حساب ومفيش سيرفر ومحدش بيشوف حاجة.' }),
-      h('div', { class: 'w-list' }, [
-        ['⚡', 'تسجيل المصروف في ثانية: المبلغ والتصنيف وحفظ.'],
-        ['🧧', 'مظاريف: تحدد لكل نوع مبلغ الشهر وتشوف الفاضي على طول.'],
-        ['🔁', 'المصاريف الثابتة بتتسجل لوحدها كل شهر.'],
-        ['📊', 'تقارير بالدايرة ومقارنة الشهر بالشهر.'],
-        ['🎯', 'أهداف توفير بتشوفها بتتحقق.'],
-        ['💾', 'نسخة احتياطية تتصدّرها وقت ما تحب.']
-      ].map(function (r) {
-        return h('div', { class: 'w-item' }, [h('i', { text: r[0] }), h('span', { text: r[1] })]);
-      })),
+      h('p', { text: 'فلوسك على تليفونك، ومحدش بيشوفها.' }),
       h('button', {
         class: 'btn primary block',
         onclick: function () {
@@ -1083,7 +1073,7 @@
                 goalNodes[g.id] = node;
                 return node;
               }))
-            : h('p', { class: 'li-sub', text: 'مفيش أهداف. اعمل هدف من الإعدادات → أهداف التوفير.' }),
+            : h('p', { class: 'li-sub', text: 'مفيش أهداف لسه.' }),
           h('span', { class: 'label', text: 'من محفظة' }),
           h('div', { class: 'chips' }, wallets.map(function (w) {
             var node = h('button', {
@@ -1293,7 +1283,7 @@
             onclick: function () {
               confirmSheet({
                 title: 'حذف التصنيف؟',
-                body: 'لو فيه حركات مسجلة عليه، التصنيف هيتأرشف بدل ما يتمسح عشان الحركات تفضل زي ما هي.',
+                body: 'لو عليه حركات، هيتأرشف مش هيتمسح.',
                 ok: 'احذف', danger: true,
                 onOk: function () {
                   var gone = S.deleteCat(draft.id);
@@ -1364,14 +1354,14 @@
               }
             }, h('span', { class: 'ci', style: { fontSize: '18px' }, text: e }));
           })),
-          h('label', { class: 'field' }, [h('span', { text: 'الرصيد الابتدائي (اللي معاك فيها دلوقتي)' }), openInput]),
-          h('p', { class: 'li-sub', style: { marginTop: '8px' }, text: 'الرصيد بيتحسب تلقائي: الرصيد الابتدائي + الدخل − المصروف.' }),
+          h('label', { class: 'field' }, [h('span', { text: 'الرصيد الابتدائي' }), openInput]),
+          h('p', { class: 'li-sub', style: { marginTop: '8px' }, text: 'الابتدائي + الدخل − المصروف.' }),
           !isNew ? h('div', { class: 'sec' }, h('button', {
             class: 'btn block danger',
             onclick: function () {
               confirmSheet({
                 title: 'حذف المحفظة؟',
-                body: 'لو عليها حركات، هتتأرشف بدل ما تتمسح.',
+                body: 'لو عليها حركات، هتتأرشف.',
                 ok: 'احذف', danger: true,
                 onOk: function () {
                   var gone = S.deleteWallet(draft.id);
@@ -1417,7 +1407,7 @@
     openSheet(function (api) {
       var nameInput = h('input', {
         class: 'input', type: 'text', maxlength: '40', value: draft.name,
-        placeholder: 'مثال: الإيجار، النت، الاشتراك', 'aria-label': 'اسم المصروف',
+        placeholder: 'زي الإيجار أو النت', 'aria-label': 'اسم المصروف',
         oninput: function (e) { draft.name = e.target.value; }
       });
       var amountInput = h('input', {
@@ -1471,7 +1461,7 @@
             onclick: function () {
               confirmSheet({
                 title: 'حذف المصروف الثابت؟',
-                body: 'الحركات اللي اتسجلت قبل كده هتفضل زي ما هي.',
+                body: 'الحركات القديمة هتفضل زي ما هي.',
                 ok: 'احذف', danger: true,
                 onOk: function () { S.deleteRecurring(draft.id); api.close(); render(); toast('اتحذف'); }
               });
@@ -1554,7 +1544,7 @@
             onclick: function () {
               confirmSheet({
                 title: 'حذف الهدف؟',
-                body: 'الحركات المسجلة على الهدف هتفضل في المحافظ.',
+                body: 'الحركات هتفضل في المحافظ.',
                 ok: 'احذف', danger: true,
                 onOk: function () { S.deleteGoal(draft.id); api.close(); render(); toast('اتحذف'); }
               });
@@ -1608,7 +1598,7 @@
             chips[w.id] = node;
             return node;
           })),
-          h('p', { class: 'li-sub', style: { marginTop: '10px' }, text: 'المبلغ هيتخصم من المحفظة وهيتحسب في الهدف، ومش هيتحسب مصروف شهري.' })
+          h('p', { class: 'li-sub', style: { marginTop: '10px' }, text: 'بيتخصم من المحفظة، ومش بيتحسب مصروف.' })
         ],
         foot: h('button', {
           class: 'btn primary block',
@@ -1708,7 +1698,7 @@
       return {
         title: 'استيراد نسخة',
         body: [
-          h('p', { class: 'li-sub', style: { lineHeight: '1.7' }, text: 'اختار ملف نسخة احتياطية صدّرته من التطبيق. بعد ما تختار الملف هنسألك: تدمجه مع اللي موجود، ولا تستبدل كل حاجة؟' }),
+          h('p', { class: 'li-sub', style: { lineHeight: '1.7' }, text: 'اختار ملف نسخة صدّرته قبل كده.' }),
           h('div', { class: 'sec' }, h('button', { class: 'btn block', onclick: function () { input.click(); } }, [
             icon('upload'), h('span', { text: 'اختار ملف' })
           ]))
@@ -1776,7 +1766,7 @@
           h('div', { class: 'welcome', style: { paddingTop: '4px' } }, [
             h('div', { class: 'w-mark', text: 'م' }),
             h('h1', { text: 'مصاريفي', style: { fontSize: '20px' } }),
-            h('p', { text: 'الإصدار ' + APP_VERSION + ' · برنامجك الخاص لمتابعة المصاريف.' })
+            h('p', { text: 'الإصدار ' + APP_VERSION + '' })
           ]),
           h('div', { class: 'list', style: { marginTop: '14px' } }, [
             rowLine('البيانات', 'محفوظة على تليفونك بس'),
@@ -1785,7 +1775,7 @@
             rowLine('صلاحيات', 'مفيش أي صلاحية'),
             rowLine('طلبات شبكة', 'مفيش خالص')
           ]),
-          h('p', { class: 'li-sub', style: { marginTop: '14px', lineHeight: '1.8' }, text: 'البرنامج ملفات ثابتة بتتحمّل مرة واحدة وبعد كده بيشتغل من غير نت. كل حركة بتتخزن في ذاكرة المتصفح على تليفونك، ومحدش بيشوفها غيرك. اعمل نسخة احتياطية كل فترة من الإعدادات، لأن مسح بيانات المتصفح بيمسح كل حاجة.' })
+          h('p', { class: 'li-sub', style: { marginTop: '14px', lineHeight: '1.8' }, text: 'بياناتك في المتصفح على تليفونك. اعمل نسخة احتياطية كل فترة.' })
         ]
       };
     });
@@ -1803,14 +1793,14 @@
       return {
         title: 'ثبّت التطبيق على الشاشة',
         body: [
-          h('p', { class: 'li-sub', style: { lineHeight: '1.8' }, text: 'لو التطبيق مفتوح في كروم على تليفونك، تقدر تحطه أيقونة على الشاشة الرئيسية ويفتح زي أي تطبيق تاني، ومن غير نت.' }),
+          h('p', { class: 'li-sub', style: { lineHeight: '1.8' }, text: 'حطه أيقونة على الشاشة الرئيسية ويفتح من غير نت.' }),
           h('div', { class: 'list', style: { marginTop: '12px' } }, [
             rowLine('1', 'افتح التطبيق من كروم'),
-            rowLine('2', 'دوس على النقط التلاتة (⋮) فوق'),
+            rowLine('2', 'من ⋮ فوق'),
             rowLine('3', 'اختار «إضافة إلى الشاشة الرئيسية»'),
             rowLine('4', 'دوس «إضافة»')
           ]),
-          !canPrompt ? h('p', { class: 'li-sub', style: { marginTop: '12px' }, text: 'لو مش لاقي «إضافة إلى الشاشة الرئيسية»، دوّر على «تثبيت التطبيق» في نفس القائمة.' }) : null
+          !canPrompt ? h('p', { class: 'li-sub', style: { marginTop: '12px' }, text: '' }) : null
         ],
         foot: canPrompt ? h('button', {
           class: 'btn primary block',
