@@ -41,6 +41,13 @@ object Fmt {
         }
     }
 
+    fun lastMonths(n: Int): List<String> {
+        val out = ArrayList<String>()
+        var ym = YearMonth.now()
+        for (i in 0 until n) { out.add(ym.toString()); ym = ym.minusMonths(1) }
+        return out.reversed()
+    }
+
     fun newId(prefix: String): String =
         prefix + "-" + System.currentTimeMillis().toString(36) + "-" + (1000..9999).random().toString(36)
 }

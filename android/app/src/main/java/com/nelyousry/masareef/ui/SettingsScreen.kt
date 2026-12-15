@@ -30,7 +30,14 @@ import androidx.compose.ui.unit.sp
 import com.nelyousry.masareef.data.MainVm
 
 @Composable
-fun SettingsScreen(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit, onClear: () -> Unit) {
+fun SettingsScreen(
+    vm: MainVm,
+    dark: Boolean,
+    onToggleTheme: () -> Unit,
+    onClear: () -> Unit,
+    onOpenWallets: () -> Unit = {},
+    walletCount: Int = 0
+) {
     var confirm by remember { mutableStateOf(false) }
     var importMsg by remember { mutableStateOf<String?>(null) }
     val ctx = LocalContext.current
@@ -49,6 +56,17 @@ fun SettingsScreen(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit, onClear
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("الإعدادات", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp).clickable { onOpenWallets() },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("المحافظ")
+                Text("$walletCount", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
 
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Row(

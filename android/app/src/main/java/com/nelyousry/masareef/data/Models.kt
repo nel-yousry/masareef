@@ -24,6 +24,16 @@ data class Cat(
     val archived: Boolean = false
 )
 
+@Entity(tableName = "wallets")
+data class Wallet(
+    @PrimaryKey val id: String,
+    val name: String,
+    val icon: String = "\uD83D\uDCB5",
+    val color: Long = 0xFF2DD4A7,
+    val opening: Double = 0.0,
+    val archived: Boolean = false
+)
+
 @Entity(tableName = "txs")
 data class Tx(
     @PrimaryKey val id: String,
@@ -31,12 +41,19 @@ data class Tx(
     val amount: Double,
     val catId: String,
     val note: String = "",
+    val walletId: String = "",
     val date: String,
     val createdAt: Long
 )
 
 @Dao
 interface MasareefDao {
+    @Query("SELECT * FROM wallets WHERE archived = 0 ORDER BY name")
+    fun wallets(): Flow<List<Wallet>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWallet(w: Wallet)
+
     @Query("SELECT * FROM cats WHERE archived = 0 ORDER BY name")
     fun cats(): Flow<List<Cat>>
 
@@ -71,7 +88,7 @@ interface MasareefDao {
     suspend fun clearCats()
 }
 
-@Database(entities = [Cat::class, Tx::class], version = 1, exportSchema = false)
+@Database(entities = [Cat::class, Tx::class, Wallet::class], version = 2, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): MasareefDao
 
@@ -79,8 +96,20 @@ abstract class AppDb : RoomDatabase() {
         @Volatile
         private var inst: AppDb? = null
 
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `wallets` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                        "`icon` TEXT NOT NULL, `color` INTEGER NOT NULL, `opening` REAL NOT NULL, " +
+                        "`archived` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
+                db.execSQL("ALTER TABLE `txs` ADD COLUMN `walletId` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun get(c: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "masareef.db")
+                .addMigrations(MIGRATION_1_2)
                 .build()
                 .also { inst = it }
         }

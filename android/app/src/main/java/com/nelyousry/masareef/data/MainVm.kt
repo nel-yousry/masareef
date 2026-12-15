@@ -21,6 +21,12 @@ class MainVm(app: Application) : AndroidViewModel(app) {
     val cats: StateFlow<List<Cat>> =
         dao.cats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val wallets: StateFlow<List<Wallet>> =
+        dao.wallets().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val allTxs: StateFlow<List<Tx>> =
+        dao.allTxs().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val monthTxs: StateFlow<List<Tx>> = month
         .flatMapLatest { dao.monthTxs(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -37,7 +43,14 @@ class MainVm(app: Application) : AndroidViewModel(app) {
 
     fun isCurrentMonth(): Boolean = month.value == Fmt.month()
 
-    fun addTx(type: String, amount: Double, catId: String, note: String, date: String = Fmt.today()) {
+    fun addTx(
+        type: String,
+        amount: Double,
+        catId: String,
+        note: String,
+        walletId: String = "",
+        date: String = Fmt.today()
+    ) {
         if (amount <= 0) return
         viewModelScope.launch {
             dao.insertTx(
@@ -47,6 +60,7 @@ class MainVm(app: Application) : AndroidViewModel(app) {
                     amount = amount,
                     catId = catId,
                     note = note.trim(),
+                    walletId = walletId,
                     date = date,
                     createdAt = System.currentTimeMillis()
                 )
@@ -66,6 +80,14 @@ class MainVm(app: Application) : AndroidViewModel(app) {
         val palette = longArrayOf(0xFFF97316, 0xFF38BDF8, 0xFFA78BFA, 0xFFF43F5E, 0xFF22D3EE, 0xFF34D399)
         viewModelScope.launch {
             dao.upsertCat(Cat(id = Fmt.newId("c"), name = n, icon = "🏷️", color = palette.random()))
+        }
+    }
+
+    fun addWallet(name: String, opening: Double) {
+        val n = name.trim()
+        if (n.isEmpty()) return
+        viewModelScope.launch {
+            dao.upsertWallet(Wallet(id = Fmt.newId("w"), name = n, opening = opening))
         }
     }
 

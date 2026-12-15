@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -38,6 +39,7 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
     var entryOpen by rememberSaveable { mutableStateOf(false) }
     var entryType by rememberSaveable { mutableStateOf("expense") }
     var editing by remember { mutableStateOf<Tx?>(null) }
+    var walletsOpen by rememberSaveable { mutableStateOf(false) }
 
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -45,6 +47,8 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
     val cats by vm.cats.collectAsStateWithLifecycle()
     val txs by vm.monthTxs.collectAsStateWithLifecycle()
     val month by vm.month.collectAsStateWithLifecycle()
+    val wallets by vm.wallets.collectAsStateWithLifecycle()
+    val allTxs by vm.allTxs.collectAsStateWithLifecycle()
 
     fun openEntry(type: String) {
         editing = null
@@ -52,7 +56,8 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
         entryOpen = true
     }
 
-    BackHandler(enabled = tab != 0) { tab = 0 }
+    BackHandler(enabled = walletsOpen) { walletsOpen = false }
+    BackHandler(enabled = !walletsOpen && tab != 0) { tab = 0 }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         MasareefTheme(dark = dark) {
@@ -82,6 +87,12 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                         NavigationBarItem(
                             selected = tab == 2,
                             onClick = { tab = 2 },
+                            icon = { Icon(Icons.Filled.Info, contentDescription = null) },
+                            label = { Text("التقارير") }
+                        )
+                        NavigationBarItem(
+                            selected = tab == 3,
+                            onClick = { tab = 3 },
                             icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                             label = { Text("الإعدادات") }
                         )
@@ -89,6 +100,15 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             ) { pad ->
                 Box(Modifier.padding(pad)) {
+                    if (walletsOpen) {
+                        WalletsScreen(
+                            vm = vm,
+                            wallets = wallets,
+                            allTxs = allTxs,
+                            onBack = { walletsOpen = false }
+                        )
+                        return@Scaffold
+                    }
                     when (tab) {
                         0 -> HomeScreen(
                             vm = vm,
@@ -111,11 +131,14 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                                 }
                             }
                         )
+                        2 -> ReportsScreen(cats = cats, txs = txs, allTxs = allTxs, month = month)
                         else -> SettingsScreen(
                             vm = vm,
                             dark = dark,
                             onToggleTheme = onToggleTheme,
-                            onClear = { vm.clearAll() }
+                            onClear = { vm.clearAll() },
+                            onOpenWallets = { walletsOpen = true },
+                            walletCount = wallets.size
                         )
                     }
                 }
@@ -125,6 +148,7 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                 EntrySheet(
                     vm = vm,
                     cats = cats,
+                    wallets = wallets,
                     editing = editing,
                     initialType = entryType,
                     onDismiss = { entryOpen = false; editing = null },

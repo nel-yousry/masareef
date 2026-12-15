@@ -57,6 +57,7 @@ import com.nelyousry.masareef.data.Tx
 fun EntrySheet(
     vm: MainVm,
     cats: List<Cat>,
+    wallets: List<com.nelyousry.masareef.data.Wallet>,
     editing: Tx?,
     initialType: String,
     onDismiss: () -> Unit,
@@ -68,12 +69,17 @@ fun EntrySheet(
     var amount by remember { mutableStateOf(editing?.let { Fmt.num(it.amount) } ?: "") }
     var type by remember { mutableStateOf(editing?.type ?: initialType) }
     var catId by remember { mutableStateOf(editing?.catId ?: cats.firstOrNull()?.id ?: "") }
+    var walletId by remember { mutableStateOf(editing?.walletId ?: wallets.firstOrNull()?.id ?: "") }
     var note by remember { mutableStateOf(editing?.note ?: "") }
     var addingCat by remember { mutableStateOf(false) }
 
     // لو التصنيفات لسه اتعملت من جوه الشيت، اختار آخر واحد أوتوماتيك
     LaunchedEffect(cats) {
         if (cats.isNotEmpty() && cats.none { it.id == catId }) catId = cats.last().id
+    }
+
+    LaunchedEffect(wallets) {
+        if (wallets.isNotEmpty() && wallets.none { it.id == walletId }) walletId = wallets.first().id
     }
 
     fun press(k: String) {
@@ -92,9 +98,9 @@ fun EntrySheet(
         if (catId.isEmpty()) { addingCat = true; return }
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (editing != null) {
-            vm.updateTx(editing.copy(type = type, amount = v, catId = catId, note = note))
+            vm.updateTx(editing.copy(type = type, amount = v, catId = catId, note = note, walletId = walletId))
         } else {
-            vm.addTx(type = type, amount = v, catId = catId, note = note)
+            vm.addTx(type = type, amount = v, catId = catId, note = note, walletId = walletId)
         }
         onSaved()
     }
@@ -153,6 +159,19 @@ fun EntrySheet(
                         onClick = { addingCat = true },
                         label = { Text("+ تصنيف") }
                     )
+                }
+            }
+
+            if (wallets.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(wallets, key = { it.id }) { w ->
+                        FilterChip(
+                            selected = w.id == walletId,
+                            onClick = { walletId = w.id },
+                            label = { Text(w.icon + " " + w.name) }
+                        )
+                    }
                 }
             }
 
