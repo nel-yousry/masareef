@@ -38,7 +38,8 @@ fun SettingsScreen(
     onOpenWallets: () -> Unit = {},
     walletCount: Int = 0,
     onOpenGoals: () -> Unit = {},
-    goalCount: Int = 0
+    goalCount: Int = 0,
+    onOpenSms: () -> Unit = {}
 ) {
     var confirm by remember { mutableStateOf(false) }
     var importMsg by remember { mutableStateOf<String?>(null) }
@@ -67,6 +68,17 @@ fun SettingsScreen(
             ) {
                 Text("المحافظ")
                 Text("$walletCount", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp).clickable { onOpenSms() },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("رسائل البنك")
+                Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 

@@ -60,17 +60,21 @@ fun EntrySheet(
     wallets: List<com.nelyousry.masareef.data.Wallet>,
     editing: Tx?,
     initialType: String,
+    prefillAmount: Double = 0.0,
+    prefillNote: String = "",
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptic = LocalHapticFeedback.current
 
-    var amount by remember { mutableStateOf(editing?.let { Fmt.num(it.amount) } ?: "") }
+    var amount by remember {
+        mutableStateOf(editing?.let { Fmt.num(it.amount) } ?: if (prefillAmount > 0) Fmt.num(prefillAmount) else "")
+    }
     var type by remember { mutableStateOf(editing?.type ?: initialType) }
     var catId by remember { mutableStateOf(editing?.catId ?: cats.firstOrNull()?.id ?: "") }
     var walletId by remember { mutableStateOf(editing?.walletId ?: wallets.firstOrNull()?.id ?: "") }
-    var note by remember { mutableStateOf(editing?.note ?: "") }
+    var note by remember { mutableStateOf(editing?.note ?: prefillNote) }
     var addingCat by remember { mutableStateOf(false) }
 
     // لو التصنيفات لسه اتعملت من جوه الشيت، اختار آخر واحد أوتوماتيك

@@ -41,6 +41,8 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
     var editing by remember { mutableStateOf<Tx?>(null) }
     var walletsOpen by rememberSaveable { mutableStateOf(false) }
     var goalsOpen by rememberSaveable { mutableStateOf(false) }
+    var smsOpen by rememberSaveable { mutableStateOf(false) }
+    var smsPrefill by remember { mutableStateOf<Pair<Double, String>?>(null) }
 
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -58,6 +60,7 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
         entryOpen = true
     }
 
+    BackHandler(enabled = smsOpen) { smsOpen = false }
     BackHandler(enabled = goalsOpen) { goalsOpen = false }
     BackHandler(enabled = walletsOpen) { walletsOpen = false }
     BackHandler(enabled = !walletsOpen && tab != 0) { tab = 0 }
@@ -103,6 +106,19 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             ) { pad ->
                 Box(Modifier.padding(pad)) {
+                    if (smsOpen) {
+                        SmsScreen(
+                            onBack = { smsOpen = false },
+                            onSave = { parsed, msg ->
+                                smsPrefill = parsed.amount to (parsed.merchant.ifBlank { msg.address })
+                                entryType = parsed.type.ifBlank { "expense" }
+                                editing = null
+                                entryOpen = true
+                                smsOpen = false
+                            }
+                        )
+                        return@Scaffold
+                    }
                     if (goalsOpen) {
                         GoalsScreen(vm = vm, goals = goals, onBack = { goalsOpen = false })
                         return@Scaffold
@@ -147,7 +163,8 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                             onOpenWallets = { walletsOpen = true },
                             walletCount = wallets.size,
                             onOpenGoals = { goalsOpen = true },
-                            goalCount = goals.size
+                            goalCount = goals.size,
+                            onOpenSms = { smsOpen = true }
                         )
                     }
                 }
@@ -160,6 +177,8 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                     wallets = wallets,
                     editing = editing,
                     initialType = entryType,
+                    prefillAmount = smsPrefill?.first ?: 0.0,
+                    prefillNote = smsPrefill?.second ?: "",
                     onDismiss = { entryOpen = false; editing = null },
                     onSaved = { entryOpen = false; editing = null }
                 )
