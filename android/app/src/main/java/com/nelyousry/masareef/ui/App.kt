@@ -40,6 +40,7 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
     var entryType by rememberSaveable { mutableStateOf("expense") }
     var editing by remember { mutableStateOf<Tx?>(null) }
     var walletsOpen by rememberSaveable { mutableStateOf(false) }
+    var goalsOpen by rememberSaveable { mutableStateOf(false) }
 
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -49,6 +50,7 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
     val month by vm.month.collectAsStateWithLifecycle()
     val wallets by vm.wallets.collectAsStateWithLifecycle()
     val allTxs by vm.allTxs.collectAsStateWithLifecycle()
+    val goals by vm.goals.collectAsStateWithLifecycle()
 
     fun openEntry(type: String) {
         editing = null
@@ -56,6 +58,7 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
         entryOpen = true
     }
 
+    BackHandler(enabled = goalsOpen) { goalsOpen = false }
     BackHandler(enabled = walletsOpen) { walletsOpen = false }
     BackHandler(enabled = !walletsOpen && tab != 0) { tab = 0 }
 
@@ -100,6 +103,10 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             ) { pad ->
                 Box(Modifier.padding(pad)) {
+                    if (goalsOpen) {
+                        GoalsScreen(vm = vm, goals = goals, onBack = { goalsOpen = false })
+                        return@Scaffold
+                    }
                     if (walletsOpen) {
                         WalletsScreen(
                             vm = vm,
@@ -138,7 +145,9 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                             onToggleTheme = onToggleTheme,
                             onClear = { vm.clearAll() },
                             onOpenWallets = { walletsOpen = true },
-                            walletCount = wallets.size
+                            walletCount = wallets.size,
+                            onOpenGoals = { goalsOpen = true },
+                            goalCount = goals.size
                         )
                     }
                 }

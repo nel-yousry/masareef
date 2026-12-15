@@ -36,7 +36,9 @@ fun SettingsScreen(
     onToggleTheme: () -> Unit,
     onClear: () -> Unit,
     onOpenWallets: () -> Unit = {},
-    walletCount: Int = 0
+    walletCount: Int = 0,
+    onOpenGoals: () -> Unit = {},
+    goalCount: Int = 0
 ) {
     var confirm by remember { mutableStateOf(false) }
     var importMsg by remember { mutableStateOf<String?>(null) }
@@ -65,6 +67,17 @@ fun SettingsScreen(
             ) {
                 Text("المحافظ")
                 Text("$walletCount", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp).clickable { onOpenGoals() },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("أهداف التوفير")
+                Text("$goalCount", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 

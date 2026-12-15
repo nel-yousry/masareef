@@ -24,6 +24,9 @@ class MainVm(app: Application) : AndroidViewModel(app) {
     val wallets: StateFlow<List<Wallet>> =
         dao.wallets().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val goals: StateFlow<List<Goal>> =
+        dao.goals().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val allTxs: StateFlow<List<Tx>> =
         dao.allTxs().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -81,6 +84,32 @@ class MainVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             dao.upsertCat(Cat(id = Fmt.newId("c"), name = n, icon = "🏷️", color = palette.random()))
         }
+    }
+
+    fun addGoal(name: String, target: Double) {
+        val n = name.trim()
+        if (n.isEmpty() || target <= 0) return
+        viewModelScope.launch {
+            dao.upsertGoal(Goal(id = Fmt.newId("g"), name = n, target = target))
+        }
+    }
+
+    fun contribute(goal: Goal, amount: Double) {
+        if (amount <= 0) return
+        viewModelScope.launch {
+            dao.upsertGoal(goal.copy(saved = (goal.saved + amount).coerceAtMost(goal.target)))
+        }
+    }
+
+    fun withdraw(goal: Goal, amount: Double) {
+        if (amount <= 0) return
+        viewModelScope.launch {
+            dao.upsertGoal(goal.copy(saved = (goal.saved - amount).coerceAtLeast(0.0)))
+        }
+    }
+
+    fun deleteGoal(goal: Goal) {
+        viewModelScope.launch { dao.upsertGoal(goal.copy(archived = true)) }
     }
 
     fun addWallet(name: String, opening: Double) {

@@ -34,6 +34,16 @@ data class Wallet(
     val archived: Boolean = false
 )
 
+@Entity(tableName = "goals")
+data class Goal(
+    @PrimaryKey val id: String,
+    val name: String,
+    val target: Double = 0.0,
+    val saved: Double = 0.0,
+    val icon: String = "\uD83C\uDFAF",
+    val archived: Boolean = false
+)
+
 @Entity(tableName = "txs")
 data class Tx(
     @PrimaryKey val id: String,
@@ -48,6 +58,12 @@ data class Tx(
 
 @Dao
 interface MasareefDao {
+    @Query("SELECT * FROM goals WHERE archived = 0 ORDER BY name")
+    fun goals(): Flow<List<Goal>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertGoal(g: Goal)
+
     @Query("SELECT * FROM wallets WHERE archived = 0 ORDER BY name")
     fun wallets(): Flow<List<Wallet>>
 
@@ -88,7 +104,7 @@ interface MasareefDao {
     suspend fun clearCats()
 }
 
-@Database(entities = [Cat::class, Tx::class, Wallet::class], version = 2, exportSchema = false)
+@Database(entities = [Cat::class, Tx::class, Wallet::class, Goal::class], version = 3, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): MasareefDao
 
@@ -107,9 +123,19 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `goals` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                        "`target` REAL NOT NULL, `saved` REAL NOT NULL, `icon` TEXT NOT NULL, " +
+                        "`archived` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
+            }
+        }
+
         fun get(c: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "masareef.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 .also { inst = it }
         }
