@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,11 @@ fun EntrySheet(
     var catId by remember { mutableStateOf(editing?.catId ?: cats.firstOrNull()?.id ?: "") }
     var note by remember { mutableStateOf(editing?.note ?: "") }
     var addingCat by remember { mutableStateOf(false) }
+
+    // لو التصنيفات لسه اتعملت من جوه الشيت، اختار آخر واحد أوتوماتيك
+    LaunchedEffect(cats) {
+        if (cats.isNotEmpty() && cats.none { it.id == catId }) catId = cats.last().id
+    }
 
     fun press(k: String) {
         when (k) {

@@ -58,6 +58,12 @@ interface MasareefDao {
     @Delete
     suspend fun deleteTx(t: Tx)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCats(list: List<Cat>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTxs(list: List<Tx>)
+
     @Query("DELETE FROM txs")
     suspend fun clearTxs()
 

@@ -73,6 +73,20 @@ class MainVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.upsertCat(cat.copy(budget = budget)) }
     }
 
+    fun importJson(text: String, onDone: (Importer.Result) -> Unit) {
+        val parsed = Importer.parse(text)
+        if (parsed == null) {
+            onDone(Importer.Result(0, 0, "الملف مش نسخة من مصاريفي"))
+            return
+        }
+        val (cats, txs) = parsed
+        viewModelScope.launch {
+            if (cats.isNotEmpty()) dao.insertCats(cats)
+            if (txs.isNotEmpty()) dao.insertTxs(txs)
+            onDone(Importer.Result(cats.size, txs.size))
+        }
+    }
+
     fun clearAll() {
         viewModelScope.launch {
             dao.clearTxs()
