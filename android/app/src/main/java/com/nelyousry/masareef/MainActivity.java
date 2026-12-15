@@ -9,21 +9,30 @@ import android.os.Build;
 import android.os.Bundle;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * التطبيق كله شغال من ملفات جواه: مفيش صلاحية إنترنت، ومفيش أي طلب شبكة.
+ * الواجهة بتتقدّم من أصل ثابت https://masareef.local/ وكل حاجة بتتقرا من assets/www.
+ */
 public class MainActivity extends Activity {
 
-  static final String APP_URL = "https://nel-yousry.github.io/masareef/";
+  private static final String APP_ORIGIN = "https://masareef.local/";
+  private static final String APP_HOST = "masareef.local";
   private static final int REQ_FILE = 1001;
   private static final int REQ_SMS = 1002;
 
   private WebView web;
   private ValueCallback<Uri[]> filePathCallback;
-  private boolean showingOffline = false;
 
   @Override
   protected void onCreate(Bundle saved) {
@@ -43,35 +52,31 @@ public class MainActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(true);
     s.setSupportMultipleWindows(false);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    s.setCacheMode(WebSettings.LOAD_DEFAULT);
-    s.setUserAgentString(s.getUserAgentString() + " MasareefApp/1.1");
+    s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+    s.setUserAgentString(s.getUserAgentString() + " MasareefApp/1.2");
 
     web.addJavascriptInterface(new SmsBridge(this), "MasareefSms");
 
     web.setWebViewClient(new WebViewClient() {
       @Override
+      public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+        Uri u = req.getUrl();
+        if (u == null || !APP_HOST.equals(u.getHost())) return deny();
+        String path = u.getPath();
+        if (path == null || path.isEmpty() || "/".equals(path)) path = "/index.html";
+        String asset = "www" + path;
+        try {
+          InputStream is = getAssets().open(asset);
+          return new WebResourceResponse(mimeOf(asset), "utf-8", is);
+        } catch (IOException e) {
+          return deny();
+        }
+      }
+
+      @Override
       public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         Uri u = r.getUrl();
-        if (u == null) return false;
-        String url = u.toString();
-        if (url.startsWith("https://nel-yousry.github.io/masareef")) return false;
-        try {
-          startActivity(new Intent(Intent.ACTION_VIEW, u));
-        } catch (Exception ignored) { }
-        return true;
-      }
-
-      @Override
-      public void onPageFinished(WebView v, String url) {
-        showingOffline = false;
-      }
-
-      @Override
-      public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-        if (r != null && r.isForMainFrame() && !showingOffline) {
-          showingOffline = true;
-          showOfflinePage();
-        }
+        return u == null || !APP_HOST.equals(u.getHost());
       }
     });
 
@@ -94,7 +99,27 @@ public class MainActivity extends Activity {
     });
 
     if (saved != null) web.restoreState(saved);
-    else web.loadUrl(APP_URL);
+    else web.loadUrl(APP_ORIGIN);
+  }
+
+  private static WebResourceResponse deny() {
+    return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null,
+        new ByteArrayInputStream("blocked".getBytes(StandardCharsets.UTF_8)));
+  }
+
+  private static String mimeOf(String path) {
+    String p = path.toLowerCase();
+    if (p.endsWith(".html") || p.endsWith(".htm")) return "text/html";
+    if (p.endsWith(".css")) return "text/css";
+    if (p.endsWith(".js")) return "application/javascript";
+    if (p.endsWith(".json")) return "application/json";
+    if (p.endsWith(".webmanifest")) return "application/manifest+json";
+    if (p.endsWith(".png")) return "image/png";
+    if (p.endsWith(".svg")) return "image/svg+xml";
+    if (p.endsWith(".woff2")) return "font/woff2";
+    if (p.endsWith(".woff")) return "font/woff";
+    if (p.endsWith(".ico")) return "image/x-icon";
+    return "application/octet-stream";
   }
 
   @Override
@@ -167,18 +192,5 @@ public class MainActivity extends Activity {
       i.setData(Uri.parse("package:" + getPackageName()));
       startActivity(i);
     } catch (Exception ignored) { }
-  }
-
-  private void showOfflinePage() {
-    String html = "<!doctype html><html dir=\"rtl\" lang=\"ar\"><head>"
-        + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-        + "<style>body{margin:0;background:#0a0f16;color:#e6eef7;font-family:system-ui,sans-serif;"
-        + "display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px}"
-        + "h2{font-size:20px;margin:0 0 10px}p{color:#93a4b8;line-height:1.8;font-size:14px;margin:0 0 20px}"
-        + "button{border:0;border-radius:14px;background:#2dd4a7;color:#04120d;font-size:16px;font-weight:700;padding:14px 28px}</style>"
-        + "</head><body><div><h2>مفيش نت</h2>"
-        + "<p>افتح النت مرة واحدة عشان التطبيق يحمّل آخر نسخة، وبعدها بيشتغل من غير نت عادي.</p>"
-        + "<button onclick=\"location.replace('" + APP_URL + "')\">حاول تاني</button></div></body></html>";
-    web.loadDataWithBaseURL(APP_URL, html, "text/html", "utf-8", null);
   }
 }

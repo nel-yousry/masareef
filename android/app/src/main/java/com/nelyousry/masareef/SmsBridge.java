@@ -1,6 +1,8 @@
 package com.nelyousry.masareef;
 
 import android.content.ContentValues;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -16,20 +18,46 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * الجسر بين الواجهة وأندرويد.
- * قراءة الرسائل مقصورة على مرسلين البنوك اللي المستخدم محدّدهم:
- * الاستعلام نفسه بيتبني عليهم بس، فمفيش رسالة من أي مرسل تاني بتتقرا.
+ * الجسر بين الواجهة (ملفات جوه التطبيق) وأندرويد.
+ *
+ * الفلترة على مرسلين البنوك بتتحصل هنا في جافا:
+ *  - قائمة المرسلين محفوظة في التطبيق نفسه (SharedPreferences)، مش في الصفحة.
+ *  - الاستعلام بيتبني على القائمة دي بس، فأي رسالة من أي مرسل تاني مش بتتقرا أصلاً.
+ *  - الرموز الخاصة في LIKE بتتشال، فمستحيل حد يوسّع الفلترة برمز % أو _.
  */
 public class SmsBridge {
 
+  static final String[] DEFAULT_SENDERS = {
+      "CIB", "CIBANK", "BANQUE MISR", "BANK MISR", "BMISR", "BANKMISR",
+      "NBE", "BANK AHLI", "BANKAHLI", "AHLI", "AAIB", "QNB", "QNBA",
+      "HSBC", "ALEXBANK", "ADIB", "FAB", "MASHREQ", "EGBANK", "SAIB",
+      "MIDBANK", "ALBARAKA", "KUVEYT", "ATTIJARI", "NBK", "BDC",
+      "VALU", "INSTAPAY", "FAWRY", "EASY CASH", "VODAFONE CASH", "MEEZA",
+      "BANK", "BANQUE", "بنك", "مصرف", "فاليو", "انستاباي"
+  };
+
+  private static final String PREF = "masareef_sms";
+  private static final String KEY_SENDERS = "senders";
   private static final int MAX_ROWS = 400;
+  private static final int MAX_SENDERS = 40;
+
   private final MainActivity activity;
 
   SmsBridge(MainActivity a) {
     this.activity = a;
+  }
+
+  private SharedPreferences prefs() {
+    return activity.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+  }
+
+  @JavascriptInterface
+  public int apiVersion() {
+    return 2;
   }
 
   @JavascriptInterface
@@ -56,37 +84,87 @@ public class SmsBridge {
     });
   }
 
-  /** رسائل الوارد من المرسلين المحددين بس. */
+  /** قائمة المرسلين المحفوظة في التطبيق. */
   @JavascriptInterface
-  public String fetchMessages(String sendersJson, long since) {
+  public String getSenders() {
+    return new JSONArray(listSenders()).toString();
+  }
+
+  /** تعديل القائمة — بتنضّف وبتتحفظ هنا. */
+  @JavascriptInterface
+  public void setSenders(String json) {
+    try {
+      JSONArray arr = new JSONArray(json == null ? "[]" : json);
+      List<String> out = new ArrayList<>();
+      for (int i = 0; i < arr.length() && out.size() < MAX_SENDERS; i++) {
+        String t = sanitizeSender(arr.optString(i, ""));
+        if (t.length() >= 2 && !out.contains(t)) out.add(t);
+      }
+      prefs().edit().putString(KEY_SENDERS, new JSONArray(out).toString()).apply();
+    } catch (Exception ignored) { }
+  }
+
+  @JavascriptInterface
+  public void resetSenders() {
+    prefs().edit().remove(KEY_SENDERS).apply();
+  }
+
+  static String sanitizeSender(String raw) {
+    if (raw == null) return "";
+    String t = raw.replace("%", "").replace("_", "").trim().toUpperCase();
+    if (t.length() > 40) t = t.substring(0, 40);
+    return t;
+  }
+
+  private List<String> listSenders() {
+    List<String> out = new ArrayList<>();
+    String raw = prefs().getString(KEY_SENDERS, null);
+    if (raw != null) {
+      try {
+        JSONArray a = new JSONArray(raw);
+        for (int i = 0; i < a.length() && out.size() < MAX_SENDERS; i++) {
+          String t = sanitizeSender(a.optString(i, ""));
+          if (t.length() >= 2 && !out.contains(t)) out.add(t);
+        }
+      } catch (Exception ignored) { }
+    }
+    if (out.isEmpty()) out.addAll(Arrays.asList(DEFAULT_SENDERS));
+    return out;
+  }
+
+  /** بناء شرط الاستعلام — مفصول عشان يتختبر لوحده. */
+  static String buildSelection(List<String> tokens, boolean withSince, List<String> argsOut) {
+    StringBuilder sel = new StringBuilder("(");
+    for (int i = 0; i < tokens.size(); i++) {
+      if (i > 0) sel.append(" OR ");
+      sel.append("address LIKE ?");
+      argsOut.add("%" + tokens.get(i) + "%");
+    }
+    sel.append(")");
+    if (withSince) {
+      sel.append(" AND date >= ?");
+      argsOut.add("0");
+    }
+    return sel.toString();
+  }
+
+  /** رسائل الوارد من المرسلين المحفوظين بس. */
+  @JavascriptInterface
+  public String fetchMessages(long since) {
     if (!activity.hasSmsPermission()) return "[]";
     try {
-      JSONArray senders = new JSONArray(sendersJson == null ? "[]" : sendersJson);
-      List<String> tokens = new ArrayList<>();
-      for (int i = 0; i < senders.length(); i++) {
-        String t = senders.optString(i, "").trim();
-        if (!t.isEmpty() && !tokens.contains(t)) tokens.add(t);
-      }
+      List<String> tokens = listSenders();
       if (tokens.isEmpty()) return "[]";
 
-      StringBuilder sel = new StringBuilder("(");
       List<String> args = new ArrayList<>();
-      for (int i = 0; i < tokens.size(); i++) {
-        if (i > 0) sel.append(" OR ");
-        sel.append("address LIKE ?");
-        args.add("%" + tokens.get(i) + "%");
-      }
-      sel.append(")");
-      if (since > 0) {
-        sel.append(" AND date >= ?");
-        args.add(String.valueOf(since));
-      }
+      String selection = buildSelection(tokens, since > 0, args);
+      if (since > 0) args.set(args.size() - 1, String.valueOf(since));
 
       JSONArray out = new JSONArray();
       Cursor c = activity.getContentResolver().query(
           Uri.parse("content://sms/inbox"),
           new String[]{ "_id", "address", "body", "date" },
-          sel.toString(),
+          selection,
           args.toArray(new String[0]),
           "date DESC");
       if (c != null) {

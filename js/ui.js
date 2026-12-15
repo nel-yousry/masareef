@@ -707,7 +707,7 @@
           item('upload', 'استيراد نسخة', 'من ملف صدّرته قبل كده', importData)
         ])
       ]),
-      !isStandalone() ? h('div', { class: 'sec' }, h('div', { class: 'list' }, [
+      (!isStandalone() && !window.MasareefSms) ? h('div', { class: 'sec' }, h('div', { class: 'list' }, [
         item('phone', 'ثبّت التطبيق على الشاشة', 'أيقونة زي أي تطبيق، ويفتح من غير نت', installSheet)
       ])) : null,
       h('div', { class: 'sec' }, h('div', { class: 'list' }, [

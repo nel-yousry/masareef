@@ -161,6 +161,41 @@
 
   function bridge() { return (typeof window.MasareefSms !== 'undefined') ? window.MasareefSms : null; }
   function available() { return !!bridge(); }
+
+  /* نسخة الجسر: 2 = القائمة محفوظة جوه التطبيق، والقراءة بتحصل من غير ما الصفحة تبعت حاجة */
+  function apiVersion() {
+    var b = bridge();
+    if (!b) return 0;
+    try { return Number(b.apiVersion ? b.apiVersion() : 1) || 1; } catch (e) { return 1; }
+  }
+
+  /* قائمة المرسلين: جوه التطبيق بتبقى هي المصدر، وفي المتصفح بتبقى في بيانات التطبيق */
+  function senders() {
+    var b = bridge();
+    if (b && apiVersion() >= 2) {
+      try {
+        var j = JSON.parse(b.getSenders() || '[]');
+        if (Array.isArray(j) && j.length) return j;
+      } catch (e) {}
+    }
+    return smsState().senders;
+  }
+
+  function saveSenders(list) {
+    var clean = [];
+    list.forEach(function (x) {
+      var v = normalize(x).replace(/%/g, '').replace(/_/g, '');
+      if (v.length >= 2 && clean.indexOf(v) < 0) clean.push(v);
+    });
+    clean = clean.slice(0, 40);
+    var b = bridge();
+    if (b && apiVersion() >= 2 && b.setSenders) {
+      try { b.setSenders(JSON.stringify(clean)); } catch (e) {}
+    }
+    var st = smsState();
+    st.senders = clean;
+    window.Store.commit();
+  }
   function permitted() {
     var b = bridge();
     if (!b) return false;
@@ -172,9 +207,8 @@
   function fetchNow() {
     var b = bridge();
     if (!b) return;
-    var st = smsState();
     try {
-      var raw = b.fetchMessages(JSON.stringify(st.senders), 0);
+      var raw = (apiVersion() >= 2) ? b.fetchMessages(0) : b.fetchMessages(JSON.stringify(smsState().senders), 0);
       var arr = JSON.parse(raw || '[]');
       cache.msgs = arr;
       cache.at = Date.now();
@@ -259,8 +293,8 @@
   }
 
   function sendersCard() {
-    var u = U(), st = smsState();
-    var chips = st.senders.map(function (name) {
+    var u = U();
+    var chips = senders().map(function (name) {
       return u.h('span', {
         class: 'chip', style: { display: 'inline-flex', alignItems: 'center', gap: '6px', margin: '0 0 6px 6px' }
       }, [
@@ -268,9 +302,7 @@
         u.h('button', {
           class: 'icon-btn', style: { padding: '2px', opacity: '.7' }, 'aria-label': 'امسح',
           onclick: function () {
-            var s2 = smsState();
-            s2.senders = s2.senders.filter(function (x) { return x !== name; });
-            window.Store.commit();
+            saveSenders(senders().filter(function (x) { return x !== name; }));
             u.go('sms');
           }
         }, u.icon('close'))
@@ -303,9 +335,9 @@
           onclick: function () {
             var v = normalize(val);
             if (!v) { u.toast('اكتب الاسم'); return; }
-            var st = smsState();
-            if (st.senders.indexOf(v) < 0) st.senders.push(v);
-            window.Store.commit();
+            var cur = senders();
+            if (cur.indexOf(v) < 0) cur.push(v);
+            saveSenders(cur);
             api.close();
             u.go('sms');
           }
