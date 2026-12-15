@@ -1,0 +1,82 @@
+package com.nelyousry.masareef.data
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainVm(app: Application) : AndroidViewModel(app) {
+
+    private val dao = AppDb.get(app).dao()
+
+    val month = MutableStateFlow(Fmt.month())
+
+    val cats: StateFlow<List<Cat>> =
+        dao.cats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val monthTxs: StateFlow<List<Tx>> = month
+        .flatMapLatest { dao.monthTxs(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun prevMonth() {
+        month.value = java.time.YearMonth.parse(month.value).minusMonths(1).toString()
+    }
+
+    fun nextMonth() {
+        val now = java.time.YearMonth.now()
+        val m = java.time.YearMonth.parse(month.value).plusMonths(1)
+        month.value = if (m.isAfter(now)) now.toString() else m.toString()
+    }
+
+    fun isCurrentMonth(): Boolean = month.value == Fmt.month()
+
+    fun addTx(type: String, amount: Double, catId: String, note: String, date: String = Fmt.today()) {
+        if (amount <= 0) return
+        viewModelScope.launch {
+            dao.insertTx(
+                Tx(
+                    id = Fmt.newId("t"),
+                    type = type,
+                    amount = amount,
+                    catId = catId,
+                    note = note.trim(),
+                    date = date,
+                    createdAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    fun deleteTx(tx: Tx) { viewModelScope.launch { dao.deleteTx(tx) } }
+
+    fun restoreTx(tx: Tx) { viewModelScope.launch { dao.insertTx(tx) } }
+
+    fun updateTx(tx: Tx) { viewModelScope.launch { dao.updateTx(tx) } }
+
+    fun addCat(name: String) {
+        val n = name.trim()
+        if (n.isEmpty()) return
+        val palette = longArrayOf(0xFFF97316, 0xFF38BDF8, 0xFFA78BFA, 0xFFF43F5E, 0xFF22D3EE, 0xFF34D399)
+        viewModelScope.launch {
+            dao.upsertCat(Cat(id = Fmt.newId("c"), name = n, icon = "🏷️", color = palette.random()))
+        }
+    }
+
+    fun setBudget(cat: Cat, budget: Double) {
+        viewModelScope.launch { dao.upsertCat(cat.copy(budget = budget)) }
+    }
+
+    fun clearAll() {
+        viewModelScope.launch {
+            dao.clearTxs()
+            dao.clearCats()
+        }
+    }
+}
