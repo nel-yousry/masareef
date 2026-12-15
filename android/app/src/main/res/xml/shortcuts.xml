@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut
+      android:shortcutId="new_expense"
+      android:enabled="true"
+      android:shortcutShortLabel="@string/shortcut_expense"
+      android:shortcutLongLabel="@string/shortcut_expense_long"
+      android:icon="@mipmap/ic_launcher">
+    <intent
+        android:action="com.nelyousry.masareef.NEW_EXPENSE"
+        android:targetPackage="com.nelyousry.masareef"
+        android:targetClass="com.nelyousry.masareef.MainActivity" />
+    <categories android:name="android.shortcut.conversation" />
+  </shortcut>
+  <shortcut
+      android:shortcutId="new_income"
+      android:enabled="true"
+      android:shortcutShortLabel="@string/shortcut_income"
+      android:shortcutLongLabel="@string/shortcut_income_long"
+      android:icon="@mipmap/ic_launcher">
+    <intent
+        android:action="com.nelyousry.masareef.NEW_INCOME"
+        android:targetPackage="com.nelyousry.masareef"
+        android:targetClass="com.nelyousry.masareef.MainActivity" />
+    <categories android:name="android.shortcut.conversation" />
+  </shortcut>
+</shortcuts>

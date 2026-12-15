@@ -40,7 +40,7 @@ import com.nelyousry.masareef.data.Goal
 import com.nelyousry.masareef.data.MainVm
 
 @Composable
-fun GoalsScreen(vm: MainVm, goals: List<Goal>, onBack: () -> Unit) {
+fun GoalsScreen(vm: MainVm, goals: List<Goal>, walletId: String = "", onBack: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Goal?>(null) }
 
@@ -158,13 +158,13 @@ fun GoalsScreen(vm: MainVm, goals: List<Goal>, onBack: () -> Unit) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    vm.contribute(g, amount.toDoubleOrNull() ?: 0.0)
+                    vm.contribute(g, amount.toDoubleOrNull() ?: 0.0, walletId)
                     editing = null
                 }) { Text("ضيف للتوفير") }
             },
             dismissButton = {
                 TextButton(onClick = {
-                    vm.withdraw(g, amount.toDoubleOrNull() ?: 0.0)
+                    vm.withdraw(g, amount.toDoubleOrNull() ?: 0.0, walletId)
                     editing = null
                 }) { Text("اسحب") }
             }

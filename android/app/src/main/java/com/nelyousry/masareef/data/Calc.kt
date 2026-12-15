@@ -17,8 +17,8 @@ object Calc {
         allTxs.forEach { t ->
             if (t.walletId != wallet.id) return@forEach
             bal += when (t.type) {
-                "income" -> t.amount
-                "expense" -> -t.amount
+                "income", "unsave" -> t.amount
+                "expense", "save" -> -t.amount
                 else -> 0.0
             }
         }

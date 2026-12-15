@@ -20,10 +20,25 @@ class MainActivity : ComponentActivity() {
 
         val prefs = getSharedPreferences("masareef", MODE_PRIVATE)
 
+        com.nelyousry.masareef.notify.NotifySetup.start(this)
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2001)
+        }
+
+        val startAction = when (intent?.action) {
+            "com.nelyousry.masareef.NEW_EXPENSE" -> "expense"
+            "com.nelyousry.masareef.NEW_INCOME" -> "income"
+            else -> null
+        }
+
         setContent {
             var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
             MasareefApp(
                 vm = viewModel<MainVm>(),
+                startAction = startAction,
                 dark = dark,
                 onToggleTheme = {
                     dark = !dark

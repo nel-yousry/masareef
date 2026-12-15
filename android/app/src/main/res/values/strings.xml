@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">مصاريفي</string>
+  <string name="shortcut_expense">مصروف</string>
+  <string name="shortcut_expense_long">سجّل مصروف</string>
+  <string name="shortcut_income">دخل</string>
+  <string name="shortcut_income_long">سجّل دخل</string>
+  <string name="widget_desc">مصروف النهاردة والمتبقي الشهر ده</string>
 </resources>

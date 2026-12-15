@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 class MainVm(app: Application) : AndroidViewModel(app) {
 
     private val dao = AppDb.get(app).dao()
+    private val appCtx = app.applicationContext
 
     val month = MutableStateFlow(Fmt.month())
 
@@ -68,10 +69,16 @@ class MainVm(app: Application) : AndroidViewModel(app) {
                     createdAt = System.currentTimeMillis()
                 )
             )
+            com.nelyousry.masareef.widget.MasareefWidget.refresh(appCtx)
         }
     }
 
-    fun deleteTx(tx: Tx) { viewModelScope.launch { dao.deleteTx(tx) } }
+    fun deleteTx(tx: Tx) {
+        viewModelScope.launch {
+            dao.deleteTx(tx)
+            com.nelyousry.masareef.widget.MasareefWidget.refresh(appCtx)
+        }
+    }
 
     fun restoreTx(tx: Tx) { viewModelScope.launch { dao.insertTx(tx) } }
 
@@ -94,17 +101,48 @@ class MainVm(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun contribute(goal: Goal, amount: Double) {
+    /** التوفير بيخرج من المحفظة: حركة type=save، وبتتحسب في الهدف مش في مصروف الشهر. */
+    fun contribute(goal: Goal, amount: Double, walletId: String = "") {
         if (amount <= 0) return
+        val take = amount.coerceAtMost(goal.target - goal.saved)
+        if (take <= 0) return
         viewModelScope.launch {
-            dao.upsertGoal(goal.copy(saved = (goal.saved + amount).coerceAtMost(goal.target)))
+            dao.upsertGoal(goal.copy(saved = goal.saved + take))
+            dao.insertTx(
+                Tx(
+                    id = Fmt.newId("t"),
+                    type = "save",
+                    amount = take,
+                    catId = "",
+                    note = goal.name,
+                    walletId = walletId,
+                    goalId = goal.id,
+                    date = Fmt.today(),
+                    createdAt = System.currentTimeMillis()
+                )
+            )
         }
     }
 
-    fun withdraw(goal: Goal, amount: Double) {
+    fun withdraw(goal: Goal, amount: Double, walletId: String = "") {
         if (amount <= 0) return
+        val give = amount.coerceAtMost(goal.saved)
+        if (give <= 0) return
         viewModelScope.launch {
-            dao.upsertGoal(goal.copy(saved = (goal.saved - amount).coerceAtLeast(0.0)))
+            dao.upsertGoal(goal.copy(saved = goal.saved - give))
+            dao.insertTx(
+                Tx(
+                    id = Fmt.newId("t"),
+                    type = "unsave",
+                    amount = give,
+                    catId = "",
+                    note = goal.name,
+                    walletId = walletId,
+                    goalId = goal.id,
+                    date = Fmt.today(),
+                    createdAt = System.currentTimeMillis()
+                )
+            )
         }
     }
 

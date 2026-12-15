@@ -34,7 +34,7 @@ import com.nelyousry.masareef.data.Tx
 import kotlinx.coroutines.launch
 
 @Composable
-fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
+fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit, startAction: String? = null) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var entryOpen by rememberSaveable { mutableStateOf(false) }
     var entryType by rememberSaveable { mutableStateOf("expense") }
@@ -58,6 +58,10 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
         editing = null
         entryType = type
         entryOpen = true
+    }
+
+    androidx.compose.runtime.LaunchedEffect(startAction) {
+        if (startAction == "expense" || startAction == "income") openEntry(startAction)
     }
 
     BackHandler(enabled = smsOpen) { smsOpen = false }
@@ -120,7 +124,7 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit) {
                         return@Scaffold
                     }
                     if (goalsOpen) {
-                        GoalsScreen(vm = vm, goals = goals, onBack = { goalsOpen = false })
+                        GoalsScreen(vm = vm, goals = goals, walletId = wallets.firstOrNull()?.id ?: "", onBack = { goalsOpen = false })
                         return@Scaffold
                     }
                     if (walletsOpen) {

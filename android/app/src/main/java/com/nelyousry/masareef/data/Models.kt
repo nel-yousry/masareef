@@ -52,6 +52,7 @@ data class Tx(
     val catId: String,
     val note: String = "",
     val walletId: String = "",
+    val goalId: String = "",
     val date: String,
     val createdAt: Long
 )
@@ -104,7 +105,7 @@ interface MasareefDao {
     suspend fun clearCats()
 }
 
-@Database(entities = [Cat::class, Tx::class, Wallet::class, Goal::class], version = 3, exportSchema = false)
+@Database(entities = [Cat::class, Tx::class, Wallet::class, Goal::class], version = 4, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): MasareefDao
 
@@ -133,9 +134,15 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `txs` ADD COLUMN `goalId` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun get(c: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "masareef.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
                 .also { inst = it }
         }

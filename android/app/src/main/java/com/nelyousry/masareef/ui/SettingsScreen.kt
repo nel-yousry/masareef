@@ -13,6 +13,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nelyousry.masareef.data.MainVm
+import com.nelyousry.masareef.notify.Reminders
 
 @Composable
 fun SettingsScreen(
@@ -43,7 +47,9 @@ fun SettingsScreen(
 ) {
     var confirm by remember { mutableStateOf(false) }
     var importMsg by remember { mutableStateOf<String?>(null) }
+    var reminderOpen by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
+    var reminderOn by remember { mutableStateOf(Reminders.isOn(ctx)) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val text = runCatching {
@@ -90,6 +96,32 @@ fun SettingsScreen(
             ) {
                 Text("أهداف التوفير")
                 Text("$goalCount", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp).clickable { reminderOpen = true },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("تذكير يومي")
+                    Text(
+                        if (reminderOn)
+                            String.format("%02d:%02d", Reminders.hour(ctx), Reminders.minute(ctx))
+                        else "مقفول",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = reminderOn,
+                    onCheckedChange = { on ->
+                        reminderOn = on
+                        Reminders.set(ctx, on, Reminders.hour(ctx), Reminders.minute(ctx))
+                    }
+                )
             }
         }
 
@@ -158,6 +190,43 @@ fun SettingsScreen(
                 }) { Text("امسح") }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("إلغاء") } }
+        )
+    }
+
+    if (reminderOpen) {
+        var h by remember { mutableStateOf(Reminders.hour(ctx).toString()) }
+        var m by remember { mutableStateOf(Reminders.minute(ctx).toString()) }
+        AlertDialog(
+            onDismissRequest = { reminderOpen = false },
+            title = { Text("وقت التذكير") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = h,
+                        onValueChange = { v -> h = v.filter { it.isDigit() }.take(2) },
+                        singleLine = true,
+                        label = { Text("الساعة (0-23)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    OutlinedTextField(
+                        value = m,
+                        onValueChange = { v -> m = v.filter { it.isDigit() }.take(2) },
+                        singleLine = true,
+                        label = { Text("الدقيقة") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val hh = (h.toIntOrNull() ?: 21).coerceIn(0, 23)
+                    val mm = (m.toIntOrNull() ?: 0).coerceIn(0, 59)
+                    reminderOn = true
+                    Reminders.set(ctx, true, hh, mm)
+                    reminderOpen = false
+                }) { Text("احفظ") }
+            },
+            dismissButton = { TextButton(onClick = { reminderOpen = false }) { Text("إلغاء") } }
         )
     }
 }

@@ -44,7 +44,8 @@ import com.nelyousry.masareef.sms.SmsReader
 @Composable
 fun SmsScreen(
     onBack: () -> Unit,
-    onSave: (SmsParser.Parsed, SmsReader.Msg) -> Unit
+    onSave: (SmsParser.Parsed, SmsReader.Msg) -> Unit,
+    fetcher: (android.content.Context) -> List<SmsReader.Msg> = { SmsReader.fetch(it) }
 ) {
     val ctx = LocalContext.current
     var granted by remember {
@@ -53,13 +54,13 @@ fun SmsScreen(
                 PackageManager.PERMISSION_GRANTED
         )
     }
-    var messages by remember { mutableStateOf(if (granted) SmsReader.fetch(ctx) else emptyList()) }
+    var messages by remember { mutableStateOf(if (granted) fetcher(ctx) else emptyList()) }
     var ignored by remember { mutableStateOf(SmsReader.ignored(ctx)) }
     var teaching by remember { mutableStateOf<SmsReader.Msg?>(null) }
 
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         granted = ok
-        if (ok) messages = SmsReader.fetch(ctx)
+        if (ok) messages = fetcher(ctx)
     }
 
     LazyColumn(
