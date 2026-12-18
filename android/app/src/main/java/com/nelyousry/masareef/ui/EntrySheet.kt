@@ -150,26 +150,38 @@ fun EntrySheet(
             }
 
             Spacer(Modifier.height(10.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(cats, key = { it.id }) { c ->
-                    FilterChip(
-                        selected = c.id == catId,
-                        onClick = { catId = c.id },
-                        label = { Text(c.icon + " " + c.name) }
-                    )
+            // التصنيفات بتتسحب أفقياً، وشيب «+» ثابت بره الليست عشان يبان كامل دايماً
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
+                ) {
+                    items(cats, key = { it.id }) { c ->
+                        FilterChip(
+                            selected = c.id == catId,
+                            onClick = { catId = c.id },
+                            label = { Text(c.icon + " " + c.name) }
+                        )
+                    }
                 }
-                item {
-                    FilterChip(
-                        selected = false,
-                        onClick = { addingCat = true },
-                        label = { Text("+ تصنيف") }
-                    )
-                }
+                FilterChip(
+                    selected = false,
+                    onClick = { addingCat = true },
+                    label = { Text("+ تصنيف") }
+                )
             }
 
             if (wallets.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
+            ) {
                     items(wallets, key = { it.id }) { w ->
                         FilterChip(
                             selected = w.id == walletId,
