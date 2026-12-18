@@ -21,12 +21,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("masareef", MODE_PRIVATE)
 
         com.nelyousry.masareef.notify.NotifySetup.start(this)
-        if (android.os.Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2001)
-        }
+        // إذن الإشعارات بيتطلب في اللحظة اللي بيحتاجه فيها (لما يشغّل التذكير)، مش أول ما يفتح.
 
         val startAction = when (intent?.action) {
             "com.nelyousry.masareef.NEW_EXPENSE" -> "expense"

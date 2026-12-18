@@ -9,8 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.os.Build
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -48,8 +53,23 @@ fun SettingsScreen(
     var confirm by remember { mutableStateOf(false) }
     var importMsg by remember { mutableStateOf<String?>(null) }
     var reminderOpen by remember { mutableStateOf(false) }
+    var askNotify by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     var reminderOn by remember { mutableStateOf(Reminders.isOn(ctx)) }
+    val notifyPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) {
+            reminderOn = true
+            Reminders.set(ctx, true, Reminders.hour(ctx), Reminders.minute(ctx))
+        } else {
+            reminderOn = false
+            Reminders.set(ctx, false, Reminders.hour(ctx), Reminders.minute(ctx))
+        }
+    }
+
+    fun notificationsAllowed(): Boolean =
+        Build.VERSION.SDK_INT < 33 ||
+            androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val text = runCatching {
@@ -84,7 +104,11 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("رسائل البنك")
-                Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -118,8 +142,15 @@ fun SettingsScreen(
                 Switch(
                     checked = reminderOn,
                     onCheckedChange = { on ->
-                        reminderOn = on
-                        Reminders.set(ctx, on, Reminders.hour(ctx), Reminders.minute(ctx))
+                        if (!on) {
+                            reminderOn = false
+                            Reminders.set(ctx, false, Reminders.hour(ctx), Reminders.minute(ctx))
+                        } else if (notificationsAllowed()) {
+                            reminderOn = true
+                            Reminders.set(ctx, true, Reminders.hour(ctx), Reminders.minute(ctx))
+                        } else {
+                            askNotify = true
+                        }
                     }
                 )
             }
@@ -227,6 +258,28 @@ fun SettingsScreen(
                 }) { Text("احفظ") }
             },
             dismissButton = { TextButton(onClick = { reminderOpen = false }) { Text("إلغاء") } }
+        )
+    }
+
+    if (askNotify) {
+        AlertDialog(
+            onDismissRequest = { askNotify = false },
+            title = { Text("محتاج إذن الإشعارات") },
+            text = {
+                Text("التذكير بيوصلك كإشعار على التليفون، فمحتاج تسمح بالإشعارات للتطبيق ده. مفيش أي حاجة تانية بتتبعت.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askNotify = false
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        notifyPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        reminderOn = true
+                        Reminders.set(ctx, true, Reminders.hour(ctx), Reminders.minute(ctx))
+                    }
+                }) { Text("اسمح") }
+            },
+            dismissButton = { TextButton(onClick = { askNotify = false }) { Text("مش دلوقتي") } }
         )
     }
 }

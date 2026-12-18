@@ -74,11 +74,13 @@ fun MasareefApp(vm: MainVm, dark: Boolean, onToggleTheme: () -> Unit, startActio
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
                 floatingActionButton = {
-                    ExtendedFloatingActionButton(
-                        onClick = { openEntry("expense") },
-                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                        text = { Text("مصروف") }
-                    )
+                    if (tab == 0) {
+                        ExtendedFloatingActionButton(
+                            onClick = { openEntry("expense") },
+                            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                            text = { Text("مصروف") }
+                        )
+                    }
                 },
                 bottomBar = {
                     NavigationBar {

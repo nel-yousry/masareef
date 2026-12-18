@@ -94,7 +94,9 @@ fun TxsScreen(
                 SwipeToDismissBox(
                     state = state,
                     backgroundContent = {
-                        Box(
+                        if (state.dismissDirection == SwipeToDismissBoxValue.Settled) {
+                            Box(Modifier.fillMaxSize())
+                        } else Box(
                             Modifier
                                 .fillMaxSize()
                                 .background(MaterialTheme.colorScheme.error.copy(alpha = 0.18f))
