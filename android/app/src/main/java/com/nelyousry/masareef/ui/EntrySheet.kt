@@ -62,6 +62,7 @@ fun EntrySheet(
     initialType: String,
     prefillAmount: Double = 0.0,
     prefillNote: String = "",
+    inline: Boolean = false,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
@@ -109,7 +110,7 @@ fun EntrySheet(
         onSaved()
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val body: @Composable () -> Unit = {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -218,6 +219,12 @@ fun EntrySheet(
                 Text(if (editing != null) "احفظ التعديل" else "حفظ", fontSize = 17.sp)
             }
         }
+    }
+
+    if (inline) {
+        androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) { body() }
+    } else {
+        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) { body() }
     }
 
     if (addingCat) {

@@ -31,10 +31,12 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w411dp-h891dp-xhdpi")
 class AppUiTest {
 
     @get:Rule
@@ -120,7 +122,9 @@ class AppUiTest {
         }
 
         // 5. والحركة ظاهرة في الرئيسية (سطر فيه التصنيف والمبلغ)
-        val rowMatcher = hasText("125", substring = true) and hasText("أكل", substring = true)
+        // «النهاردة» موجودة في سطر الحركة بس، مش في شيب التصنيف جوه الشيت
+        val rowMatcher = hasText("125", substring = true) and hasText("أكل", substring = true) and
+            hasText("النهاردة", substring = true)
         compose.onAllNodes(hasScrollAction())[0].performScrollToNode(rowMatcher)
         compose.onNode(rowMatcher).assertExists()
     }

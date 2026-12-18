@@ -56,6 +56,12 @@ android {
       includeAndroidResources = true
       returnDefaultValues = true
     }
+    // كل كلاس اختبار في JVM لوحده: الاختبارات اللي بتفتح Activity
+    // بتلوث حالة Robolectric للي بعدها لو اشتغلوا في نفس العملية.
+    unitTests.all {
+      forkEvery = 1
+      maxParallelForks = 1
+    }
   }
 }
 
